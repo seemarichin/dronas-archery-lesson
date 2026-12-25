@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chronicles of Hastinapur — Ep 1: The Eye of the Bird | Production Portfolio</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">◆</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 id="project-title">Chronicles of Hastinapur</h1>
+              <span class="sep">—</span>
+              <span id="episode-title" class="episode-accent">Episode 1: The Eye of the Bird</span>
+            </div>
+            <p id="project-subtitle" class="brand-sub">
+              AI-Assisted 3D Animated Short · Read-Only Production Portfolio &amp; Storyboard Lookbook
+            </p>
+          </div>
+        </div>
+        <div class="header-actions no-print">
+          <span class="badge badge-gold" id="stat-shots">0 SHOTS</span>
+          <span class="badge" id="stat-runtime">—</span>
+          <button type="button" id="print-btn" class="btn-gold">Print / Save PDF Lookbook</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Featured Master Cut Hero -->
+      <section class="section hero-section" aria-label="Final Assembled Cut">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">FINAL MASTER CUT</span>
+            <h2>Assembled 720p Episode Cut</h2>
+          </div>
+          <div class="meta-pills" id="video-meta-pills"></div>
+        </div>
+
+        <div class="hero-card">
+          <div class="video-stage" id="video-stage"></div>
+          <div class="print-cover-block" id="print-cover-block"></div>
+        </div>
+      </section>
+
+      <!-- Pipeline Architecture Breakdown -->
+      <section class="section" aria-label="Pipeline Architecture">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">ENGINEERING PIPELINE</span>
+            <h2>Deterministic Generation &amp; Assembly Architecture</h2>
+          </div>
+          <span class="mono-muted" id="global-suffix-pill"></span>
+        </div>
+        <div class="pipeline-grid" id="pipeline-grid"></div>
+      </section>
+
+      <!-- Character, Prop & Environment Lookbook -->
+      <section class="section" aria-label="Visual Development Lookbook">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">VISUAL DEVELOPMENT</span>
+            <h2>Character Turnarounds, Props &amp; Environments</h2>
+          </div>
+          <div class="tab-bar no-print" id="turnaround-tabs" role="tablist"></div>
+        </div>
+        <div class="turnaround-grid" id="turnaround-grid"></div>
+      </section>
+
+      <!-- Shot-by-Shot Storyboard -->
+      <section class="section storyboard-section" aria-label="Shot-by-Shot Storyboard">
+        <div class="section-head storyboard-head">
+          <div>
+            <span class="eyebrow">STORYBOARD BREAKDOWN</span>
+            <h2>Shot-by-Shot Keyframes, Prompts &amp; Audio Direction</h2>
+          </div>
+          <div class="storyboard-controls no-print">
+            <div class="filter-bar" id="shot-filters"></div>
+            <input
+              type="search"
+              id="shot-search"
+              class="search-input"
+              placeholder="Search shot ID, character, line, prompt..."
+              aria-label="Search shots"
+            />
+          </div>
+        </div>
+        <div class="shot-grid" id="shot-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Chronicles of Hastinapur · Static Portfolio Export (Read-Only)</span>
+        <span class="mono-muted" id="footer-meta"></span>
+      </div>
+    </footer>
+
+    <!-- Lightbox Modal for Full Prompt & High-Res Frame Inspection -->
+    <div id="lightbox" class="lightbox hidden no-print" role="dialog" aria-modal="true" aria-label="Detail view">
+      <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+      <div class="lightbox-dialog">
+        <div class="lightbox-header">
+          <div id="lightbox-title" class="lightbox-title"></div>
+          <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close">&times;</button>
+        </div>
+        <div id="lightbox-body" class="lightbox-body"></div>
+      </div>
+    </div>
+
+    <script src="./data/portfolio.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
