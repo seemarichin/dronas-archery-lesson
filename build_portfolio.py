@@ -987,16 +987,18 @@ INDEX_HTML = """<!doctype html>
           </div>
           <ul class="roadmap-list">
             <li>
-              <strong>Async task queue</strong> (Celery / FastAPI <code>BackgroundTasks</code>) with
-              real-time <code>stdout</code> streaming to the Studio UI.
+              <strong>Background jobs &amp; live terminal streaming</strong> so video runs execute
+              in the background and stream <code>[UPLOAD]</code> / <code>[API]</code> /
+              <code>[DOWN]</code> logs live into the Studio UI without blocking the browser.
             </li>
             <li>
-              <strong>Automated API timeout &amp; retry handling</strong> inside
-              <code>omni_worker.py</code> with exponential backoff and resumable interaction recovery.
+              <strong>Automatic retries &amp; take recovery</strong> inside
+              <code>omni_worker.py</code> to retry temporary API timeouts and re-download finished
+              renders via their saved <code>interaction_id</code> if a connection drops.
             </li>
             <li>
-              <strong>Automated color &amp; exposure matching</strong> across cut points to smooth
-              subtle golden-hour lighting shifts between consecutive takes.
+              <strong>Automatic cut-point lighting match</strong> in <code>assemble.py</code> to
+              smooth small brightness or warmth shifts between consecutive shots at zero API cost.
             </li>
           </ul>
         </div>

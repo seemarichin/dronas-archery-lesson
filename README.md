@@ -58,11 +58,14 @@ Take Versioning & Assembly    HTML5 206 streaming, atomic take promotion (_v001.
 * **`pipeline/assemble.py`** — FFmpeg master & review-reel assembler normalizing mixed-resolution takes to `1280x720` (`setsar=1`, `yuv420p`), EBU R128 `loudnorm`, and sample-accurate `0.12s` `xfade` + `acrossfade` transitions.
 
 ## Production Lessons & What I'd Build Next
-* **Spatial Prompt Control:** Replaced ambiguous camera verbs (*"zoom in"*, *"scale by 20%"*) with explicit boundary rules (*"crop top and left side, maintain aspect ratio"*) for reliable two-frame interpolation.
-* **Beat-Level Reaction Gating:** Added explicit hold clauses separating dialogue delivery from facial reaction beats so listeners don't react before a spoken line finishes.
-* **Synchronous Subprocess Bottlenecks:** Added flushed stage logging and hard request deadlines (`CallDeadline` + subprocess timeouts) to prevent silent UI hangs on long video calls.
-* **Clean Aesthetic Prompting:** Replaced studio-name shorthand with explicit volumetric shading, subsurface scattering, and golden-hour rim-lighting descriptions.
-* **Next Steps:** Migrate live runs to an async job queue (`Celery` / FastAPI `BackgroundTasks`) with WebSocket stdout streaming, add exponential-backoff interaction recovery inside `omni_worker.py`, and automate cut-point luma/color matching in `assemble.py`.
+* **Spatial Prompt Control:** Replaced vague camera verbs (*"zoom in"*, *"scale by 20%"*) with explicit framing rules (*"crop top and left side, maintain aspect ratio"*) for reliable start-to-end keyframe transitions.
+* **Timing Reactions Around Dialogue:** Added explicit hold clauses so listening characters hold their expression until a spoken line finishes instead of reacting early.
+* **Preventing Silent UI Hangs:** Because live video calls take 1–4 minutes, running the worker synchronously inside a single HTTP request left the UI waiting with no progress output. Added `[UPLOAD]` / `[API]` / `[DOWN]` stage timing logs and strict timeouts so stalled requests fail fast and report exactly where they stopped.
+* **Clean Look-Dev Prompting:** Replaced studio-name shorthand with direct lighting and material cues (volumetric sunbeams, soft skin shading, and golden-hour rim light).
+* **What I'd Build Next:**
+  * **Background jobs & live terminal streaming:** Run generations in the background instead of holding open one HTTP request, streaming terminal lines live to the UI so you can switch shots or refresh the page mid-render.
+  * **Automatic retries & take recovery:** Automatically retry temporary API timeouts (waiting progressively longer between attempts) and recover already-finished renders using their saved `interaction_id` if a connection drops, avoiding wasted credits.
+  * **Automatic cut-point lighting match:** Compare the last frame of one shot against the first frame of the next inside `assemble.py` to smooth out small brightness or warmth shifts across cuts without spending extra generation credits.
 
 ## Quickstart (Local Studio & CLI)
 
