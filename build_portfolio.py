@@ -33,6 +33,7 @@ OUTPUTS_DIR = ROOT / "outputs"
 TESTS_DIR = ROOT / "tests"
 DEFAULT_OUTPUT_DIR = ROOT / "dist_portfolio"
 DEFAULT_FINAL_VIDEO = OUTPUTS_DIR / "final" / "hastinapur_master_1280x720.mp4"
+DEFAULT_STUDIO_DEMO_VIDEO = ROOT / "portfolio_clips" / "pipeline_studio_demo.mp4"
 DEFAULT_GITHUB_REPO_URL = "https://github.com/seemarichin/dronas-archery-lesson"
 
 GITHUB_SAFE_MAX_MB = 95.0
@@ -105,6 +106,46 @@ def probe_video_metadata(video_path: Path) -> dict[str, Any]:
         except (TypeError, ValueError):
             pass
     return meta
+
+
+def extract_video_poster(
+    video_path: Path,
+    dest_webp: Path,
+    *,
+    timestamp_sec: float = 0.5,
+    quality: int = DEFAULT_IMAGE_QUALITY,
+) -> bool:
+    """Extract a crisp poster frame from video_path via ffmpeg and save as WebP."""
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin or not video_path.exists():
+        return False
+    dest_webp.parent.mkdir(parents=True, exist_ok=True)
+    tmp_png = dest_webp.with_name(f".{dest_webp.stem}.tmp.png")
+    try:
+        cmd = [
+            ffmpeg_bin,
+            "-y",
+            "-ss",
+            f"{max(0.0, timestamp_sec):.2f}",
+            "-i",
+            str(video_path),
+            "-frames:v",
+            "1",
+            "-q:v",
+            "2",
+            str(tmp_png),
+        ]
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if proc.returncode != 0 or not tmp_png.exists() or tmp_png.stat().st_size == 0:
+            return False
+        with Image.open(tmp_png) as img:
+            if img.mode != "RGB":
+                img = img.convert("RGB")
+            img.save(dest_webp, format="WEBP", quality=quality, method=4)
+        return dest_webp.exists()
+    finally:
+        if tmp_png.exists():
+            tmp_png.unlink(missing_ok=True)
 
 
 def prepare_web_video(
@@ -429,6 +470,7 @@ def build_portfolio_data(
     refs_dir: Path,
     outputs_dir: Path,
     final_video_path: Path,
+    studio_demo_video_path: Path | None,
     dist_dir: Path,
     optimizer: AssetOptimizer,
     max_video_mb: float = GITHUB_SAFE_MAX_MB,
@@ -574,6 +616,40 @@ def build_portfolio_data(
             "and re-run `python build_portfolio.py`."
         )
 
+    # 3b. Studio UI Walkthrough Demo Video (embedded under Architecture Diagram)
+    studio_demo_video: dict[str, Any] = {
+        "included": False,
+        "path": None,
+        "poster": None,
+        "filename": studio_demo_video_path.name if studio_demo_video_path else "pipeline_studio_demo.mp4",
+        "size_mb": None,
+        "duration_sec": None,
+        "resolution": "1280x720",
+        "fps": 30,
+        "caption": (
+            "65-second UI walkthrough of Shot Pipeline Studio: shot grid filtering, take approval, "
+            "manifest JSON inspection, continuity locking, dry-run validation, and master cut assembly."
+        ),
+    }
+    if studio_demo_video_path and studio_demo_video_path.exists() and studio_demo_video_path.is_file():
+        demo_probed = probe_video_metadata(studio_demo_video_path)
+        demo_dest = dist_dir / "assets" / "video" / studio_demo_video_path.name
+        ok_demo, demo_mb, _ = prepare_web_video(
+            studio_demo_video_path,
+            demo_dest,
+            max_video_mb=max_video_mb,
+        )
+        if ok_demo:
+            studio_demo_video["included"] = True
+            studio_demo_video["path"] = demo_dest.relative_to(dist_dir).as_posix()
+            studio_demo_video["size_mb"] = demo_mb
+            studio_demo_video["duration_sec"] = demo_probed.get("duration_sec")
+            studio_demo_video["resolution"] = demo_probed.get("resolution") or "1280x720"
+            studio_demo_video["fps"] = demo_probed.get("fps") or 30
+            demo_poster_dest = dist_dir / "assets" / "video" / f"{studio_demo_video_path.stem}_poster.webp"
+            if extract_video_poster(demo_dest, demo_poster_dest, timestamp_sec=0.5):
+                studio_demo_video["poster"] = demo_poster_dest.relative_to(dist_dir).as_posix()
+
     test_func_count = count_pytest_functions(TESTS_DIR)
 
     pipeline_architecture = [
@@ -658,6 +734,7 @@ def build_portfolio_data(
             "image_savings_pct": savings_pct,
         },
         "featured_video": featured_video,
+        "studio_demo_video": studio_demo_video,
         "pipeline_architecture": pipeline_architecture,
         "style_exploration": style_exploration,
         "turnarounds": turnarounds,
@@ -835,6 +912,25 @@ INDEX_HTML = """<!doctype html>
                 HTML5 206 partial content streaming, <code>_v015.mp4</code> take history, and active take approval.
               </p>
             </div>
+          </div>
+        </div>
+
+        <!-- Studio UI Walkthrough Demo Video -->
+        <div class="studio-demo-panel" id="studio-demo-panel">
+          <div class="subsection-head">
+            <div>
+              <span class="subsection-eyebrow">INTERACTIVE STUDIO WALKTHROUGH</span>
+              <h3 class="subsection-title">Shot Pipeline Studio UI Demo</h3>
+            </div>
+            <div class="meta-pills" id="studio-demo-pills"></div>
+          </div>
+          <div class="studio-demo-card">
+            <div class="studio-demo-stage" id="studio-demo-stage"></div>
+            <div class="studio-demo-print-block" id="studio-demo-print-block"></div>
+            <p class="studio-demo-caption" id="studio-demo-caption">
+              65-second UI walkthrough of Shot Pipeline Studio: shot grid filtering, take approval,
+              manifest JSON inspection, continuity locking, dry-run validation, and master cut assembly.
+            </p>
           </div>
         </div>
 
@@ -1289,6 +1385,45 @@ body {
 .arch-arrow svg {
   width: 20px;
   height: 18px;
+}
+
+/* Studio UI Walkthrough Video */
+.studio-demo-panel {
+  margin-bottom: 18px;
+}
+
+.studio-demo-card {
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+
+.studio-demo-stage {
+  background: #06070a;
+}
+
+.studio-demo-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 580px;
+  background: #090b0f;
+}
+
+.studio-demo-caption {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.studio-demo-print-block {
+  display: none;
 }
 
 /* Production Engineering Takeaways */
@@ -2113,8 +2248,38 @@ body {
   }
 
   /* Replace interactive video player with a clean cover poster + cut specs */
-  .video-stage {
+  .video-stage,
+  .studio-demo-stage {
     display: none !important;
+  }
+
+  .studio-demo-print-block {
+    display: block !important;
+    padding: 10px;
+    background: #faf8f4 !important;
+  }
+
+  .studio-demo-print-block img {
+    display: block;
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    border-radius: 6px;
+    border: 1px solid #d9d0be;
+  }
+
+  .studio-demo-card {
+    background: #ffffff !important;
+    border: 1px solid #d4d8e2 !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .studio-demo-caption {
+    background: #f5f6f9 !important;
+    color: #364056 !important;
+    border-top: 1px solid #d4d8e2 !important;
   }
 
   .print-cover-block {
@@ -2498,6 +2663,60 @@ APP_JS = r"""(function () {
     printBlock.appendChild(printInfo);
   }
 
+  function renderStudioDemo(data) {
+    const panel = document.getElementById("studio-demo-panel");
+    const stage = document.getElementById("studio-demo-stage");
+    const pills = document.getElementById("studio-demo-pills");
+    const cap = document.getElementById("studio-demo-caption");
+    const printBlock = document.getElementById("studio-demo-print-block");
+    const demo = data.studio_demo_video;
+
+    if (!panel || !stage) return;
+    if (!demo || !demo.included || !demo.path) {
+      panel.style.display = "none";
+      return;
+    }
+
+    panel.style.display = "";
+    if (pills) {
+      pills.innerHTML = "";
+      const items = [
+        demo.resolution,
+        demo.fps ? `${demo.fps} fps` : null,
+        demo.duration_sec ? formatRuntime(demo.duration_sec) : null,
+        demo.size_mb ? `${demo.size_mb} MB` : null,
+      ].filter(Boolean);
+      for (const m of items) {
+        pills.appendChild(el("span", "badge", m));
+      }
+    }
+
+    stage.innerHTML = "";
+    const video = document.createElement("video");
+    video.className = "studio-demo-video";
+    video.src = `./${demo.path}`;
+    if (demo.poster) video.poster = `./${demo.poster}`;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.autoplay = false;
+    stage.appendChild(video);
+
+    if (cap && demo.caption) {
+      cap.textContent = demo.caption;
+    }
+
+    if (printBlock) {
+      printBlock.innerHTML = "";
+      if (demo.poster) {
+        const img = document.createElement("img");
+        img.src = `./${demo.poster}`;
+        img.alt = "Shot Pipeline Studio UI Demo";
+        printBlock.appendChild(img);
+      }
+    }
+  }
+
   function renderPipeline(data) {
     const grid = document.getElementById("pipeline-grid");
     grid.innerHTML = "";
@@ -2792,6 +3011,7 @@ APP_JS = r"""(function () {
     state.data = await loadPortfolioData();
     renderHeader(state.data);
     renderHeroVideo(state.data);
+    renderStudioDemo(state.data);
     renderPipeline(state.data);
     renderStyleExploration(state.data);
     renderTurnarounds();
@@ -2815,6 +3035,7 @@ def build_portfolio(
     refs_dir: Path = REFS_DIR,
     outputs_dir: Path = OUTPUTS_DIR,
     final_video_path: Path = DEFAULT_FINAL_VIDEO,
+    studio_demo_video_path: Path | None = DEFAULT_STUDIO_DEMO_VIDEO,
     dist_dir: Path = DEFAULT_OUTPUT_DIR,
     image_format: str = "webp",
     max_image_width: int = DEFAULT_MAX_IMAGE_WIDTH,
@@ -2854,6 +3075,7 @@ def build_portfolio(
         refs_dir=refs_dir,
         outputs_dir=outputs_dir,
         final_video_path=final_video_path,
+        studio_demo_video_path=studio_demo_video_path,
         dist_dir=dist_dir,
         optimizer=optimizer,
         max_video_mb=max_video_mb,
@@ -2893,6 +3115,11 @@ def main(argv: list[str] | None = None) -> int:
         "--video",
         default=str(DEFAULT_FINAL_VIDEO),
         help="Path to final assembled 720p master MP4",
+    )
+    parser.add_argument(
+        "--studio-demo-video",
+        default=str(DEFAULT_STUDIO_DEMO_VIDEO),
+        help="Path to Pipeline Studio UI walkthrough demo MP4",
     )
     parser.add_argument(
         "--format",
@@ -2936,6 +3163,7 @@ def main(argv: list[str] | None = None) -> int:
         refs_dir=REFS_DIR,
         outputs_dir=OUTPUTS_DIR,
         final_video_path=Path(args.video),
+        studio_demo_video_path=Path(args.studio_demo_video) if args.studio_demo_video else None,
         dist_dir=dist_dir,
         image_format=args.format,
         max_image_width=args.max_width,

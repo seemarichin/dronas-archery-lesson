@@ -309,6 +309,45 @@ body {
   height: 18px;
 }
 
+/* Studio UI Walkthrough Video */
+.studio-demo-panel {
+  margin-bottom: 18px;
+}
+
+.studio-demo-card {
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+
+.studio-demo-stage {
+  background: #06070a;
+}
+
+.studio-demo-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 580px;
+  background: #090b0f;
+}
+
+.studio-demo-caption {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.studio-demo-print-block {
+  display: none;
+}
+
 /* Production Engineering Takeaways */
 .eng-subsection {
   margin-top: 20px;
@@ -1131,8 +1170,38 @@ body {
   }
 
   /* Replace interactive video player with a clean cover poster + cut specs */
-  .video-stage {
+  .video-stage,
+  .studio-demo-stage {
     display: none !important;
+  }
+
+  .studio-demo-print-block {
+    display: block !important;
+    padding: 10px;
+    background: #faf8f4 !important;
+  }
+
+  .studio-demo-print-block img {
+    display: block;
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    border-radius: 6px;
+    border: 1px solid #d9d0be;
+  }
+
+  .studio-demo-card {
+    background: #ffffff !important;
+    border: 1px solid #d4d8e2 !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .studio-demo-caption {
+    background: #f5f6f9 !important;
+    color: #364056 !important;
+    border-top: 1px solid #d4d8e2 !important;
   }
 
   .print-cover-block {

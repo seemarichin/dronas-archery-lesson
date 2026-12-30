@@ -219,6 +219,60 @@
     printBlock.appendChild(printInfo);
   }
 
+  function renderStudioDemo(data) {
+    const panel = document.getElementById("studio-demo-panel");
+    const stage = document.getElementById("studio-demo-stage");
+    const pills = document.getElementById("studio-demo-pills");
+    const cap = document.getElementById("studio-demo-caption");
+    const printBlock = document.getElementById("studio-demo-print-block");
+    const demo = data.studio_demo_video;
+
+    if (!panel || !stage) return;
+    if (!demo || !demo.included || !demo.path) {
+      panel.style.display = "none";
+      return;
+    }
+
+    panel.style.display = "";
+    if (pills) {
+      pills.innerHTML = "";
+      const items = [
+        demo.resolution,
+        demo.fps ? `${demo.fps} fps` : null,
+        demo.duration_sec ? formatRuntime(demo.duration_sec) : null,
+        demo.size_mb ? `${demo.size_mb} MB` : null,
+      ].filter(Boolean);
+      for (const m of items) {
+        pills.appendChild(el("span", "badge", m));
+      }
+    }
+
+    stage.innerHTML = "";
+    const video = document.createElement("video");
+    video.className = "studio-demo-video";
+    video.src = `./${demo.path}`;
+    if (demo.poster) video.poster = `./${demo.poster}`;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    video.autoplay = false;
+    stage.appendChild(video);
+
+    if (cap && demo.caption) {
+      cap.textContent = demo.caption;
+    }
+
+    if (printBlock) {
+      printBlock.innerHTML = "";
+      if (demo.poster) {
+        const img = document.createElement("img");
+        img.src = `./${demo.poster}`;
+        img.alt = "Shot Pipeline Studio UI Demo";
+        printBlock.appendChild(img);
+      }
+    }
+  }
+
   function renderPipeline(data) {
     const grid = document.getElementById("pipeline-grid");
     grid.innerHTML = "";
@@ -513,6 +567,7 @@
     state.data = await loadPortfolioData();
     renderHeader(state.data);
     renderHeroVideo(state.data);
+    renderStudioDemo(state.data);
     renderPipeline(state.data);
     renderStyleExploration(state.data);
     renderTurnarounds();

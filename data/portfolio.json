@@ -5,7 +5,7 @@
   "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
   "repo_url": "https://github.com/seemarichin/dronas-archery-lesson",
   "global_prompt_suffix": "All characters have completely smooth, plain, bare, unmarked foreheads with clear skin.",
-  "generated_at": "2026-12-30T06:37:59.074098+00:00",
+  "generated_at": "2026-12-30T07:18:21.426923+00:00",
   "stats": {
     "shot_count": 22,
     "active_takes": 22,
@@ -29,6 +29,17 @@
     "poster": "assets/refs/motion_graphics/episode_1_title.webp",
     "embed_url": null,
     "placeholder_reason": null
+  },
+  "studio_demo_video": {
+    "included": true,
+    "path": "assets/video/pipeline_studio_demo.mp4",
+    "poster": "assets/video/pipeline_studio_demo_poster.webp",
+    "filename": "pipeline_studio_demo.mp4",
+    "size_mb": 6.05,
+    "duration_sec": 65.67,
+    "resolution": "1280x720",
+    "fps": 30,
+    "caption": "65-second UI walkthrough of Shot Pipeline Studio: shot grid filtering, take approval, manifest JSON inspection, continuity locking, dry-run validation, and master cut assembly."
   },
   "pipeline_architecture": [
     {
@@ -532,7 +543,7 @@
       "last_frame": "assets/shots/sh012_start.webp",
       "active_take": {
         "take": "v017",
-        "approved": false,
+        "approved": true,
         "duration_sec": 5,
         "resolution": "720p",
         "input_hash": "97b944a2322c",
