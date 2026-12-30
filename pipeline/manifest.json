@@ -205,11 +205,11 @@
       "speaker": "Yudhishthira",
       "dialogue": "I see the tree, the branches and the leaves.",
       "video": {
-        "duration_sec": 5,
+        "duration_sec": 4,
         "first_frame": "refs/shots/sh011_start.png",
-        "last_frame": "refs/shots/sh012_start.png",
+        "last_frame": "refs/shots/sh012_start_2.jpeg",
         "reference_images": [],
-        "prompt": "Static locked-off medium close-up in the sunlit ancient banyan forest clearing. On the right, Yudhishthira is practicing archery, holding his drawn wooden bow and arrow raised toward the upper right, eyes glancing wide across the forest around him as he speaks. As he finishes his line, elderly Guru Drona calmly steps into the left side of the frame from off-screen left, holding his crooked wooden staff in his left hand, and comes to a stop looking attentively toward Yudhishthira. Both characters have completely smooth, plain, bare, unmarked foreheads with clear skin. Stylized 3D animated feature film aesthetic, smooth volumetric shading, golden morning sunbeams, shallow depth of field, soft breeze moving their hair and the background leaves. Soundscape: soft birdsong, rustling leaves, gentle footsteps on the forest floor as Drona enters, and Yudhishthira saying: 'I see the tree, the branches and the leaves.'"
+        "prompt": "Static locked-off medium close-up in the sunlit ancient banyan forest clearing. On the right, Yudhishthira is practicing archery, holding his drawn wooden bow and arrow raised toward the upper right, eyes glancing wide across the forest around him as he speaks. Elderly Guru Drona calmly steps into the left side of the frame from off-screen left, holding his crooked wooden staff in his left hand, and comes to a stop looking attentively toward Yudhishthira. Both characters have completely smooth, plain, bare, unmarked foreheads with clear skin. Stylized 3D animated feature film aesthetic, smooth volumetric shading, golden morning sunbeams, shallow depth of field, soft breeze moving their hair and the background leaves. Soundscape: soft birdsong, rustling leaves, gentle footsteps on the forest floor as Drona enters, and Yudhishthira saying: 'I see the tree, the branches and the leaves.'"
       },
       "audio": {
         "source": "omni_native",
@@ -227,7 +227,7 @@
       "dialogue": "You see too much. Step aside.",
       "video": {
         "duration_sec": 4,
-        "first_frame": "refs/shots/sh012_start.png",
+        "first_frame": "refs/shots/sh012_start_2.jpeg",
         "last_frame": "refs/shots/sh012_end_2.jpeg",
         "reference_images": [],
         "prompt": "Smooth, slow cinematic push-in (gentle dolly zoom-in) transitioning from the wider shot into a tighter medium close-up, stylized 3D animated feature film aesthetic with smooth volumetric shading. In the sunlit ancient banyan forest clearing, elderly Guru Drona stands on the left holding his crooked wooden staff, and young Yudhishthira stands on the right holding his drawn wooden bow steady with a calm, slight smile. Immediately at the start of the shot, the camera glides smoothly forward and slightly inward to tighten the framing on both characters as Drona gives a slight, calm nod and speaks gently yet firmly in a measured, wise voice: \"You see too much. Step aside.\" His lips move naturally with the dialogue, eyes remaining fixed on Yudhishthira. Throughout the entire time Drona is speaking, Yudhishthira holds his steady stance and slight, attentive smile without reacting yet. Only after Drona finishes the last word \"aside,\" the push-in lands on the tighter chest-and-waist-up close-up as Yudhishthira's smile slowly fades in quiet surprise; a soft, disappointed expression settles over his face, his gaze lowers slightly, and his shoulders droop a bit as he gently relaxes his stance. Soft morning breeze sways the background leaves and golden dust motes drift through the sunbeams. Soundscape: soft morning birdsong, faint wooden creak of the bowstring, gentle rustling leaves."

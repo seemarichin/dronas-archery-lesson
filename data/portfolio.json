@@ -5,23 +5,23 @@
   "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
   "repo_url": "https://github.com/seemarichin/dronas-archery-lesson",
   "global_prompt_suffix": "All characters have completely smooth, plain, bare, unmarked foreheads with clear skin.",
-  "generated_at": "2026-12-30T07:18:21.426923+00:00",
+  "generated_at": "2026-12-30T22:51:05.948109+00:00",
   "stats": {
     "shot_count": 22,
     "active_takes": 22,
-    "runtime_sec": 114.27,
-    "turnaround_count": 28,
+    "runtime_sec": 115.23,
+    "turnaround_count": 29,
     "style_exploration_count": 2,
-    "raw_images_mb": 141.59,
-    "optimized_images_mb": 5.96,
-    "image_savings_pct": 95.8
+    "raw_images_mb": 141.05,
+    "optimized_images_mb": 6.08,
+    "image_savings_pct": 95.7
   },
   "featured_video": {
     "included": true,
     "path": "assets/video/hastinapur_master_1280x720.mp4",
     "filename": "hastinapur_master_1280x720.mp4",
-    "size_mb": 49.11,
-    "duration_sec": 114.27,
+    "size_mb": 47.54,
+    "duration_sec": 115.23,
     "resolution": "1280x720",
     "fps": 30,
     "crossfade_sec": 0.12,
@@ -259,6 +259,12 @@
       }
     ],
     "motion_graphics": [
+      {
+        "id": "end_credits",
+        "label": "End Credits",
+        "group": "Motion Graphics",
+        "path": "assets/refs/motion_graphics/end_credits.webp"
+      },
       {
         "id": "episode_1_establishing",
         "label": "Episode 1 Establishing",
@@ -531,8 +537,8 @@
       "timecode": "00:55 - 01:00",
       "speaker": "Yudhishthira",
       "dialogue": "I see the tree, the branches and the leaves.",
-      "prompt": "Static locked-off medium close-up in the sunlit ancient banyan forest clearing. On the right, Yudhishthira is practicing archery, holding his drawn wooden bow and arrow raised toward the upper right, eyes glancing wide across the forest around him as he speaks. As he finishes his line, elderly Guru Drona calmly steps into the left side of the frame from off-screen left, holding his crooked wooden staff in his left hand, and comes to a stop looking attentively toward Yudhishthira. Both characters have completely smooth, plain, bare, unmarked foreheads with clear skin. Stylized 3D animated feature film aesthetic, smooth volumetric shading, golden morning sunbeams, shallow depth of field, soft breeze moving their hair and the background leaves. Soundscape: soft birdsong, rustling leaves, gentle footsteps on the forest floor as Drona enters, and Yudhishthira saying: 'I see the tree, the branches and the leaves.'",
-      "duration_sec": 5,
+      "prompt": "Static locked-off medium close-up in the sunlit ancient banyan forest clearing. On the right, Yudhishthira is practicing archery, holding his drawn wooden bow and arrow raised toward the upper right, eyes glancing wide across the forest around him as he speaks. Elderly Guru Drona calmly steps into the left side of the frame from off-screen left, holding his crooked wooden staff in his left hand, and comes to a stop looking attentively toward Yudhishthira. Both characters have completely smooth, plain, bare, unmarked foreheads with clear skin. Stylized 3D animated feature film aesthetic, smooth volumetric shading, golden morning sunbeams, shallow depth of field, soft breeze moving their hair and the background leaves. Soundscape: soft birdsong, rustling leaves, gentle footsteps on the forest floor as Drona enters, and Yudhishthira saying: 'I see the tree, the branches and the leaves.'",
+      "duration_sec": 4,
       "resolution": "720p",
       "aspect_ratio": "16:9",
       "audio_source": "omni_native",
@@ -540,14 +546,14 @@
       "audio_notes": "Yudhishthira speaks on-camera coupled with soft birdsong and rustling leaves.",
       "notes": "Medium close-up of Yudhishthira answering Guru Drona's question.",
       "first_frame": "assets/shots/sh011_start.webp",
-      "last_frame": "assets/shots/sh012_start.webp",
+      "last_frame": "assets/shots/sh012_start_2.webp",
       "active_take": {
-        "take": "v017",
-        "approved": true,
-        "duration_sec": 5,
+        "take": "v020",
+        "approved": false,
+        "duration_sec": 4,
         "resolution": "720p",
-        "input_hash": "97b944a2322c",
-        "generated_at": "2026-12-30T04:32:58.326715+00:00"
+        "input_hash": "89e49fbcc557",
+        "generated_at": "2026-12-30T21:58:55.319313+00:00"
       }
     },
     {
@@ -566,15 +572,15 @@
       "voice_direction": "Warm, resonant elderly mentor voice, calm, measured, and authoritative with gentle gravity.",
       "audio_notes": "Guru Drona speaks on-camera coupled with soft morning birdsong, gentle footsteps on the forest floor, and faint wooden creak of the bowstring.",
       "notes": "Locked-off shot with no start frame; Drona walks in from screen-left to hit last_frame, dialogue lands as he stops, reaction in second half.",
-      "first_frame": "assets/shots/sh012_start.webp",
+      "first_frame": "assets/shots/sh012_start_2.webp",
       "last_frame": "assets/shots/sh012_end_2.webp",
       "active_take": {
-        "take": "v022",
+        "take": "v023",
         "approved": false,
         "duration_sec": 4,
         "resolution": "720p",
-        "input_hash": "645da0eefc5b",
-        "generated_at": "2026-12-30T05:53:07.512102+00:00"
+        "input_hash": "edef67f76d3d",
+        "generated_at": "2026-12-30T22:02:04.113180+00:00"
       }
     },
     {
