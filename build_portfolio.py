@@ -650,6 +650,78 @@ def build_portfolio_data(
             if extract_video_poster(demo_dest, demo_poster_dest, timestamp_sec=0.5):
                 studio_demo_video["poster"] = demo_poster_dest.relative_to(dist_dir).as_posix()
 
+    # 3c. Multi-Character Model Comparison (sh008_5: v006 Gemini Omni vs v007 Seedance)
+    comparison_specs = [
+        {
+            "take": "v006",
+            "model_label": "Gemini Omni 1.2 Flash",
+            "status_badge": "TAKE v006 · OMNI",
+            "is_active": False,
+            "src": outputs_dir / "sh008_5" / "video" / "takes" / "sh008_5_omni_v006.mp4",
+            "dest_stem": "sh008_5_v006_omni",
+            "notes": (
+                "With six small simultaneous faces in a wide frame, Omni shifts toward flatter 2D-like shading "
+                "and introduces subtle eye and mouth drift on the seated princes."
+            ),
+        },
+        {
+            "take": "v007",
+            "model_label": "Seedance (Approved Take)",
+            "status_badge": "TAKE v007 · SEEDANCE · ACTIVE",
+            "is_active": True,
+            "src": outputs_dir / "sh008_5" / "video" / "takes" / "sh008_5_omni_v007.mp4",
+            "dest_stem": "sh008_5_v007_seedance",
+            "notes": (
+                "Seedance preserves consistent 3D volumetric facial proportions, natural eye-lines, and "
+                "atmospheric sunbeam depth across all six characters—imported directly as v007 with zero pipeline changes."
+            ),
+        },
+    ]
+    comparison_items: list[dict[str, Any]] = []
+    comp_dir = dist_dir / "assets" / "video" / "comparisons"
+    for spec in comparison_specs:
+        src_clip: Path = spec["src"]
+        if not src_clip.exists() or not src_clip.is_file():
+            continue
+        clip_probed = probe_video_metadata(src_clip)
+        clip_dest = comp_dir / f"{spec['dest_stem']}.mp4"
+        ok_clip, clip_mb, _ = prepare_web_video(src_clip, clip_dest, max_video_mb=max_video_mb)
+        if not ok_clip:
+            continue
+        poster_dest = comp_dir / f"{spec['dest_stem']}_poster.webp"
+        poster_rel_clip = (
+            poster_dest.relative_to(dist_dir).as_posix()
+            if extract_video_poster(clip_dest, poster_dest, timestamp_sec=1.5)
+            else None
+        )
+        comparison_items.append(
+            {
+                "shot_id": "sh008_5",
+                "take": spec["take"],
+                "model_label": spec["model_label"],
+                "status_badge": spec["status_badge"],
+                "is_active": spec["is_active"],
+                "path": clip_dest.relative_to(dist_dir).as_posix(),
+                "poster": poster_rel_clip,
+                "size_mb": clip_mb,
+                "duration_sec": clip_probed.get("duration_sec"),
+                "resolution": clip_probed.get("resolution") or "1280x720",
+                "notes": spec["notes"],
+            }
+        )
+
+    model_comparison: dict[str, Any] = {
+        "shot_id": "sh008_5",
+        "title": "Hybrid Model Fallback: 6-Character Ensemble Wide Shot (sh008_5)",
+        "caption": (
+            "Gemini Omni 1.2 Flash handled 21 of 22 single- and two-character shots cleanly with fast iteration "
+            "and native voice/foley, while wide ensemble framing with six small faces introduced subtle facial drift. "
+            "Because the pipeline tracks takes as model-agnostic versioned assets, dropping a Seedance render in as "
+            "take v007 flowed straight into active approval and FFmpeg assembly with zero code changes."
+        ),
+        "items": comparison_items,
+    }
+
     test_func_count = count_pytest_functions(TESTS_DIR)
 
     pipeline_architecture = [
@@ -735,6 +807,7 @@ def build_portfolio_data(
         },
         "featured_video": featured_video,
         "studio_demo_video": studio_demo_video,
+        "model_comparison": model_comparison,
         "pipeline_architecture": pipeline_architecture,
         "style_exploration": style_exploration,
         "turnarounds": turnarounds,
@@ -936,6 +1009,18 @@ INDEX_HTML = """<!doctype html>
 
         <!-- Core Pipeline Modules -->
         <div class="pipeline-grid" id="pipeline-grid"></div>
+
+        <!-- Hybrid Model Fallback: sh008_5 v006 (Omni) vs v007 (Seedance) -->
+        <div class="eng-subsection model-compare-panel" id="model-compare-panel">
+          <div class="subsection-head">
+            <span class="subsection-eyebrow">HYBRID MODEL FALLBACK · MULTI-CHARACTER CASE STUDY</span>
+            <h3 class="subsection-title" id="model-compare-title">
+              Hybrid Model Fallback: 6-Character Ensemble Wide Shot (sh008_5)
+            </h3>
+            <p class="section-caption" id="model-compare-caption"></p>
+          </div>
+          <div class="model-compare-grid" id="model-compare-grid"></div>
+        </div>
 
         <!-- Production Engineering Takeaways (4-Card Grid) -->
         <div class="eng-subsection">
@@ -1435,6 +1520,82 @@ body {
 /* Production Engineering Takeaways */
 .eng-subsection {
   margin-top: 20px;
+}
+
+/* Hybrid Model Comparison (v006 Omni vs v007 Seedance) */
+.model-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.compare-card {
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+}
+
+.compare-card.is-active {
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.compare-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.compare-card-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.compare-badge {
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(212, 163, 81, 0.4);
+  background: rgba(212, 163, 81, 0.1);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+
+.compare-badge.active {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(52, 211, 153, 0.12);
+  color: #6ee7b7;
+}
+
+.compare-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #06070a;
+}
+
+.compare-print-img {
+  display: none;
+}
+
+.compare-notes {
+  margin: 0;
+  padding: 11px 13px 13px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
 }
 
 .eng-subsection .subsection-head,
@@ -2165,7 +2326,8 @@ body {
 }
 
 @media (max-width: 820px) {
-  .shot-grid {
+  .shot-grid,
+  .model-compare-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -2255,8 +2417,37 @@ body {
 
   /* Replace interactive video player with a clean cover poster + cut specs */
   .video-stage,
-  .studio-demo-stage {
+  .studio-demo-stage,
+  .compare-video {
     display: none !important;
+  }
+
+  .compare-print-img {
+    display: block !important;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .compare-card {
+    background: #ffffff !important;
+    border: 1px solid #d4d8e2 !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .compare-card-head {
+    background: #f5f6f9 !important;
+    border-bottom: 1px solid #d4d8e2 !important;
+  }
+
+  .compare-card-title {
+    color: #11131a !important;
+  }
+
+  .compare-notes {
+    color: #364056 !important;
   }
 
   .studio-demo-print-block {
@@ -2491,6 +2682,7 @@ APP_JS = r"""(function () {
   async function loadPortfolioData() {
     try {
       const res = await fetch("./data/portfolio.json", {
+        cache: "no-cache",
         headers: { Accept: "application/json" },
       });
       if (res.ok) {
@@ -2720,6 +2912,70 @@ APP_JS = r"""(function () {
         img.alt = "Shot Pipeline Studio UI Demo";
         printBlock.appendChild(img);
       }
+    }
+  }
+
+  function renderModelComparison(data) {
+    const panel = document.getElementById("model-compare-panel");
+    const grid = document.getElementById("model-compare-grid");
+    const titleEl = document.getElementById("model-compare-title");
+    const capEl = document.getElementById("model-compare-caption");
+    const mc = data.model_comparison;
+
+    if (!panel || !grid) return;
+    if (!mc || !Array.isArray(mc.items) || mc.items.length === 0) {
+      panel.style.display = "none";
+      return;
+    }
+
+    panel.style.display = "";
+    if (titleEl && mc.title) titleEl.textContent = mc.title;
+    if (capEl && mc.caption) capEl.textContent = mc.caption;
+
+    grid.innerHTML = "";
+    for (const item of mc.items) {
+      const card = el("article", `compare-card${item.is_active ? " is-active" : ""}`);
+
+      const head = el("div", "compare-card-head");
+      head.appendChild(
+        el(
+          "h4",
+          "compare-card-title",
+          `${item.shot_id} · ${item.model_label}${item.duration_sec ? ` (${item.duration_sec}s)` : ""}`
+        )
+      );
+      head.appendChild(
+        el(
+          "span",
+          `compare-badge${item.is_active ? " active" : ""}`,
+          item.status_badge || `TAKE ${item.take}`
+        )
+      );
+      card.appendChild(head);
+
+      const video = document.createElement("video");
+      video.className = "compare-video";
+      video.src = `./${item.path}`;
+      if (item.poster) video.poster = `./${item.poster}`;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.autoplay = false;
+      card.appendChild(video);
+
+      if (item.poster) {
+        const pImg = document.createElement("img");
+        pImg.className = "compare-print-img";
+        pImg.src = `./${item.poster}`;
+        pImg.alt = `${item.shot_id} ${item.take}`;
+        card.appendChild(pImg);
+      }
+
+      if (item.notes) {
+        card.appendChild(el("p", "compare-notes", item.notes));
+      }
+
+      grid.appendChild(card);
     }
   }
 
@@ -3019,6 +3275,7 @@ APP_JS = r"""(function () {
     renderHeroVideo(state.data);
     renderStudioDemo(state.data);
     renderPipeline(state.data);
+    renderModelComparison(state.data);
     renderStyleExploration(state.data);
     renderTurnarounds();
     renderShotFilters();

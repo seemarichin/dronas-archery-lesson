@@ -5,7 +5,7 @@
   "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
   "repo_url": "https://github.com/seemarichin/dronas-archery-lesson",
   "global_prompt_suffix": "All characters have completely smooth, plain, bare, unmarked foreheads with clear skin.",
-  "generated_at": "2026-12-30T22:51:05.948109+00:00",
+  "generated_at": "2026-12-30T23:52:02.123446+00:00",
   "stats": {
     "shot_count": 22,
     "active_takes": 22,
@@ -40,6 +40,39 @@
     "resolution": "1280x720",
     "fps": 30,
     "caption": "65-second UI walkthrough of Shot Pipeline Studio: shot grid filtering, take approval, manifest JSON inspection, continuity locking, dry-run validation, and master cut assembly."
+  },
+  "model_comparison": {
+    "shot_id": "sh008_5",
+    "title": "Hybrid Model Fallback: 6-Character Ensemble Wide Shot (sh008_5)",
+    "caption": "Gemini Omni 1.2 Flash handled 21 of 22 single- and two-character shots cleanly with fast iteration and native voice/foley, while wide ensemble framing with six small faces introduced subtle facial drift. Because the pipeline tracks takes as model-agnostic versioned assets, dropping a Seedance render in as take v007 flowed straight into active approval and FFmpeg assembly with zero code changes.",
+    "items": [
+      {
+        "shot_id": "sh008_5",
+        "take": "v006",
+        "model_label": "Gemini Omni 1.2 Flash",
+        "status_badge": "TAKE v006 · OMNI",
+        "is_active": false,
+        "path": "assets/video/comparisons/sh008_5_v006_omni.mp4",
+        "poster": "assets/video/comparisons/sh008_5_v006_omni_poster.webp",
+        "size_mb": 2.24,
+        "duration_sec": 5.03,
+        "resolution": "1280x720",
+        "notes": "With six small simultaneous faces in a wide frame, Omni shifts toward flatter 2D-like shading and introduces subtle eye and mouth drift on the seated princes."
+      },
+      {
+        "shot_id": "sh008_5",
+        "take": "v007",
+        "model_label": "Seedance (Approved Take)",
+        "status_badge": "TAKE v007 · SEEDANCE · ACTIVE",
+        "is_active": true,
+        "path": "assets/video/comparisons/sh008_5_v007_seedance.mp4",
+        "poster": "assets/video/comparisons/sh008_5_v007_seedance_poster.webp",
+        "size_mb": 2.62,
+        "duration_sec": 4.06,
+        "resolution": "1280x720",
+        "notes": "Seedance preserves consistent 3D volumetric facial proportions, natural eye-lines, and atmospheric sunbeam depth across all six characters—imported directly as v007 with zero pipeline changes."
+      }
+    ]
   },
   "pipeline_architecture": [
     {
@@ -494,12 +527,12 @@
       "first_frame": "assets/shots/sh008_5_start.webp",
       "last_frame": "assets/shots/sh008_5_end.webp",
       "active_take": {
-        "take": "v006",
-        "approved": false,
-        "duration_sec": 5,
+        "take": "v007",
+        "approved": true,
+        "duration_sec": 4,
         "resolution": "720p",
-        "input_hash": "8c7b95fef3b2",
-        "generated_at": "2026-12-30T01:10:19.878007+00:00"
+        "input_hash": "cd792c3216b2",
+        "generated_at": "2026-12-30T23:41:39.339788+00:00"
       }
     },
     {

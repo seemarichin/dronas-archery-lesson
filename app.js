@@ -41,6 +41,7 @@
   async function loadPortfolioData() {
     try {
       const res = await fetch("./data/portfolio.json", {
+        cache: "no-cache",
         headers: { Accept: "application/json" },
       });
       if (res.ok) {
@@ -270,6 +271,70 @@
         img.alt = "Shot Pipeline Studio UI Demo";
         printBlock.appendChild(img);
       }
+    }
+  }
+
+  function renderModelComparison(data) {
+    const panel = document.getElementById("model-compare-panel");
+    const grid = document.getElementById("model-compare-grid");
+    const titleEl = document.getElementById("model-compare-title");
+    const capEl = document.getElementById("model-compare-caption");
+    const mc = data.model_comparison;
+
+    if (!panel || !grid) return;
+    if (!mc || !Array.isArray(mc.items) || mc.items.length === 0) {
+      panel.style.display = "none";
+      return;
+    }
+
+    panel.style.display = "";
+    if (titleEl && mc.title) titleEl.textContent = mc.title;
+    if (capEl && mc.caption) capEl.textContent = mc.caption;
+
+    grid.innerHTML = "";
+    for (const item of mc.items) {
+      const card = el("article", `compare-card${item.is_active ? " is-active" : ""}`);
+
+      const head = el("div", "compare-card-head");
+      head.appendChild(
+        el(
+          "h4",
+          "compare-card-title",
+          `${item.shot_id} · ${item.model_label}${item.duration_sec ? ` (${item.duration_sec}s)` : ""}`
+        )
+      );
+      head.appendChild(
+        el(
+          "span",
+          `compare-badge${item.is_active ? " active" : ""}`,
+          item.status_badge || `TAKE ${item.take}`
+        )
+      );
+      card.appendChild(head);
+
+      const video = document.createElement("video");
+      video.className = "compare-video";
+      video.src = `./${item.path}`;
+      if (item.poster) video.poster = `./${item.poster}`;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.autoplay = false;
+      card.appendChild(video);
+
+      if (item.poster) {
+        const pImg = document.createElement("img");
+        pImg.className = "compare-print-img";
+        pImg.src = `./${item.poster}`;
+        pImg.alt = `${item.shot_id} ${item.take}`;
+        card.appendChild(pImg);
+      }
+
+      if (item.notes) {
+        card.appendChild(el("p", "compare-notes", item.notes));
+      }
+
+      grid.appendChild(card);
     }
   }
 
@@ -569,6 +634,7 @@
     renderHeroVideo(state.data);
     renderStudioDemo(state.data);
     renderPipeline(state.data);
+    renderModelComparison(state.data);
     renderStyleExploration(state.data);
     renderTurnarounds();
     renderShotFilters();
