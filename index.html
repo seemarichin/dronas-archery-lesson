@@ -25,6 +25,18 @@
         <div class="header-actions no-print">
           <span class="badge badge-gold" id="stat-shots">0 SHOTS</span>
           <span class="badge" id="stat-runtime">—</span>
+          <a
+            id="hero-github-link"
+            href="https://github.com/seemarichin/dronas-archery-lesson"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-github"
+          >
+            <svg class="github-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+            </svg>
+            <span>View Pipeline Source Code on GitHub</span>
+          </a>
           <button type="button" id="print-btn" class="btn-gold">Print / Save PDF Lookbook</button>
         </div>
       </div>
@@ -47,16 +59,199 @@
         </div>
       </section>
 
-      <!-- Pipeline Architecture Breakdown -->
-      <section class="section" aria-label="Pipeline Architecture">
+      <!-- Pipeline Architecture & Engineering -->
+      <section class="section pipeline-engineering-section" id="pipeline-architecture" aria-label="Pipeline Architecture and Engineering">
         <div class="section-head">
           <div>
-            <span class="eyebrow">ENGINEERING PIPELINE</span>
-            <h2>Deterministic Generation &amp; Assembly Architecture</h2>
+            <span class="eyebrow">TECHNICAL ARCHITECTURE</span>
+            <h2>Pipeline Architecture &amp; Engineering</h2>
           </div>
-          <span class="mono-muted" id="global-suffix-pill"></span>
+          <div class="section-actions no-print">
+            <a
+              id="pipeline-github-link"
+              href="https://github.com/seemarichin/dronas-archery-lesson"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-github"
+            >
+              <svg class="github-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+              </svg>
+              <span>View Pipeline Source Code on GitHub</span>
+            </a>
+          </div>
         </div>
+        <p class="mono-muted pipeline-suffix-line" id="global-suffix-pill"></p>
+
+        <!-- End-to-End Architecture Data Flow Diagram -->
+        <div class="arch-flow-panel" aria-label="Pipeline Data Flow Architecture Diagram">
+          <div class="subsection-head">
+            <span class="subsection-eyebrow">SYSTEM DATA FLOW</span>
+            <span class="mono-muted">Declarative Manifest → Studio UI → FastAPI → Gemini Omni → Versioned Media</span>
+          </div>
+          <div class="arch-flow" role="list">
+            <div class="arch-node" role="listitem">
+              <div class="arch-node-top">
+                <span class="arch-step">01</span>
+                <span class="arch-tag">LEDGER</span>
+              </div>
+              <h3 class="arch-node-title"><code>manifest.json</code></h3>
+              <p class="arch-node-desc">
+                Single source of truth: prompts, locked voice directions, and shot timing.
+              </p>
+            </div>
+
+            <div class="arch-arrow" aria-hidden="true">
+              <svg viewBox="0 0 28 24" fill="none">
+                <path d="M2 12H24M24 12L17 5M24 12L17 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <div class="arch-node" role="listitem">
+              <div class="arch-node-top">
+                <span class="arch-step">02</span>
+                <span class="arch-tag">FRONTEND</span>
+              </div>
+              <h3 class="arch-node-title">Shot Pipeline Studio</h3>
+              <p class="arch-node-desc">
+                React + Vite UI on <code>localhost:5173</code> for prompt inspection &amp; take selection.
+              </p>
+            </div>
+
+            <div class="arch-arrow" aria-hidden="true">
+              <svg viewBox="0 0 28 24" fill="none">
+                <path d="M2 12H24M24 12L17 5M24 12L17 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <div class="arch-node" role="listitem">
+              <div class="arch-node-top">
+                <span class="arch-step">03</span>
+                <span class="arch-tag">API LAYER</span>
+              </div>
+              <h3 class="arch-node-title">Hastinapur API</h3>
+              <p class="arch-node-desc">
+                FastAPI + Uvicorn backend on <code>localhost:8000</code> orchestrating validation &amp; runs.
+              </p>
+            </div>
+
+            <div class="arch-arrow" aria-hidden="true">
+              <svg viewBox="0 0 28 24" fill="none">
+                <path d="M2 12H24M24 12L17 5M24 12L17 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <div class="arch-node" role="listitem">
+              <div class="arch-node-top">
+                <span class="arch-step">04</span>
+                <span class="arch-tag">WORKER</span>
+              </div>
+              <h3 class="arch-node-title"><code>omni_worker.py</code></h3>
+              <p class="arch-node-desc">
+                CLI/API worker with <code>--dry-run</code> vs <code>--live</code> modes calling Gemini Omni.
+              </p>
+            </div>
+
+            <div class="arch-arrow" aria-hidden="true">
+              <svg viewBox="0 0 28 24" fill="none">
+                <path d="M2 12H24M24 12L17 5M24 12L17 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <div class="arch-node" role="listitem">
+              <div class="arch-node-top">
+                <span class="arch-step">05</span>
+                <span class="arch-tag">MEDIA</span>
+              </div>
+              <h3 class="arch-node-title">Take Versioning &amp; Media Serving</h3>
+              <p class="arch-node-desc">
+                HTML5 206 partial content streaming, <code>_v015.mp4</code> take history, and active take approval.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Core Pipeline Modules -->
         <div class="pipeline-grid" id="pipeline-grid"></div>
+
+        <!-- Production Engineering Takeaways (4-Card Grid) -->
+        <div class="eng-subsection">
+          <div class="subsection-head">
+            <span class="subsection-eyebrow">LESSONS FROM PRODUCTION</span>
+            <h3 class="subsection-title">Production Engineering Takeaways</h3>
+          </div>
+          <div class="takeaways-grid">
+            <article class="takeaway-card">
+              <span class="takeaway-num">01 · FRAMING</span>
+              <h4>Spatial Prompt Control</h4>
+              <p>
+                Replacing ambiguous camera terms (“zoom in”, “scale by 20%”) with explicit boundary rules
+                (“crop top and left side, maintain aspect ratio”) for reliable two-frame framing.
+              </p>
+            </article>
+            <article class="takeaway-card">
+              <span class="takeaway-num">02 · ACTING TIMING</span>
+              <h4>Beat-Level Reaction Gating</h4>
+              <p>
+                Using explicit hold clauses in video prompts to separate dialogue delivery from facial
+                reaction timing—preventing premature expressions before a line completes.
+              </p>
+            </article>
+            <article class="takeaway-card">
+              <span class="takeaway-num">03 · OBSERVABILITY</span>
+              <h4>Synchronous Blocking Diagnostics</h4>
+              <p>
+                Identifying UI hangs caused by synchronous subprocess calls in FastAPI routes and outlining
+                the next-step migration to async job queues with polling/WebSocket log streaming.
+              </p>
+            </article>
+            <article class="takeaway-card">
+              <span class="takeaway-num">04 · LOOKDEV</span>
+              <h4>Clean Aesthetic Prompting</h4>
+              <p>
+                Moving away from trademarked studio names to descriptive volumetric shading, subsurface
+                scattering, and golden-hour rim-lighting specifications.
+              </p>
+            </article>
+          </div>
+        </div>
+
+        <!-- What I'd Build Next -->
+        <div class="roadmap-panel">
+          <div class="subsection-head">
+            <span class="subsection-eyebrow">NEXT ITERATION</span>
+            <h3 class="subsection-title">What I’d Build Next</h3>
+          </div>
+          <ul class="roadmap-list">
+            <li>
+              <strong>Async task queue</strong> (Celery / FastAPI <code>BackgroundTasks</code>) with
+              real-time <code>stdout</code> streaming to the Studio UI.
+            </li>
+            <li>
+              <strong>Automated API timeout &amp; retry handling</strong> inside
+              <code>omni_worker.py</code> with exponential backoff and resumable interaction recovery.
+            </li>
+            <li>
+              <strong>Automated color &amp; exposure matching</strong> across cut points to smooth
+              subtle golden-hour lighting shifts between consecutive takes.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Visual Development: Vintage Chandamama Style Exploration -->
+      <section class="section style-exploration-section" id="style-exploration-section" aria-label="Vintage Chandamama Style Exploration">
+        <div class="section-head style-exploration-head">
+          <div>
+            <span class="eyebrow">VISUAL DEVELOPMENT · EARLY STYLE EXPLORATION</span>
+            <h2 id="style-exploration-title">Visual Development: Vintage Chandamama Style Exploration</h2>
+            <p id="style-exploration-caption" class="section-caption">
+              These editorial cover explorations helped establish the golden-hour color palette,
+              character silhouettes, and dramatic forest staging before transitioning to the stylized 3D volumetric look.
+            </p>
+          </div>
+        </div>
+        <div class="style-exploration-grid" id="style-exploration-grid"></div>
       </section>
 
       <!-- Character, Prop & Environment Lookbook -->

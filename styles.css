@@ -149,6 +149,319 @@ body {
   background: #e2b464;
 }
 
+.btn-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 163, 81, 0.55);
+  background: rgba(212, 163, 81, 0.12);
+  color: var(--gold-soft);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-github:hover {
+  border-color: var(--gold);
+  background: rgba(212, 163, 81, 0.22);
+  color: #fff3d6;
+}
+
+.github-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pipeline-suffix-line {
+  margin: -4px 0 14px;
+}
+
+/* Architecture Data Flow Diagram */
+.arch-flow-panel {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(25, 29, 40, 0.92), rgba(18, 21, 29, 0.96));
+}
+
+.subsection-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.subsection-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.subsection-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.arch-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+
+.arch-node {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color 0.15s ease;
+}
+
+.arch-node:hover {
+  border-color: var(--border-hi);
+}
+
+.arch-node-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.arch-step {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.arch-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(212, 163, 81, 0.35);
+  background: rgba(212, 163, 81, 0.1);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--gold-soft);
+}
+
+.arch-node-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-strong);
+  line-height: 1.3;
+}
+
+.arch-node-title code,
+.arch-node-desc code,
+.roadmap-list code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(212, 163, 81, 0.1);
+  color: var(--gold-soft);
+}
+
+.arch-node-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+
+.arch-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  opacity: 0.85;
+}
+
+.arch-arrow svg {
+  width: 20px;
+  height: 18px;
+}
+
+/* Production Engineering Takeaways */
+.eng-subsection {
+  margin-top: 20px;
+}
+
+.eng-subsection .subsection-head,
+.roadmap-panel .subsection-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.takeaways-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.takeaway-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.takeaway-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+.takeaway-card h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.takeaway-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* What I'd Build Next */
+.roadmap-panel {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(212, 163, 81, 0.3);
+  background: linear-gradient(135deg, rgba(212, 163, 81, 0.07), rgba(21, 24, 33, 0.96) 45%);
+}
+
+.roadmap-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.roadmap-list li::marker {
+  color: var(--gold);
+}
+
+.roadmap-list strong {
+  color: var(--text-strong);
+}
+
+.section-caption {
+  margin: 6px 0 0;
+  max-width: 760px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Vintage Chandamama Style Exploration Gallery */
+.style-exploration-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 860px;
+}
+
+.style-card {
+  cursor: pointer;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.style-card:hover {
+  border-color: var(--border-hi);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+.style-card-media {
+  position: relative;
+  background: radial-gradient(circle at 50% 35%, rgba(212, 163, 81, 0.1), #080a0f 72%);
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.style-card-media img {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.style-card-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+}
+
+.style-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.style-card-edition {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(212, 163, 81, 0.4);
+  background: rgba(212, 163, 81, 0.1);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+
 /* Sections */
 .section {
   padding: 28px 0 12px;
@@ -709,8 +1022,22 @@ body {
 /* Responsive */
 @media (max-width: 1100px) {
   .pipeline-grid,
+  .takeaways-grid,
   .turnaround-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .arch-flow {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .arch-arrow {
+    padding: 2px 0;
+  }
+  .arch-arrow svg {
+    transform: rotate(90deg);
   }
 }
 
@@ -720,8 +1047,15 @@ body {
   }
 }
 
+@media (max-width: 680px) {
+  .style-exploration-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 560px) {
   .pipeline-grid,
+  .takeaways-grid,
   .turnaround-grid {
     grid-template-columns: 1fr;
   }
@@ -820,7 +1154,12 @@ body {
   }
 
   .hero-card,
+  .arch-flow-panel,
+  .arch-node,
   .pipeline-card,
+  .takeaway-card,
+  .roadmap-panel,
+  .style-card,
   .turnaround-card,
   .shot-card {
     background: #ffffff !important;
@@ -828,6 +1167,55 @@ body {
     box-shadow: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  .arch-node-title,
+  .takeaway-card h4,
+  .subsection-title,
+  .roadmap-list strong {
+    color: #11131a !important;
+  }
+
+  .arch-node-desc,
+  .takeaway-card p,
+  .roadmap-list {
+    color: #364056 !important;
+  }
+
+  .arch-step,
+  .takeaway-num,
+  .subsection-eyebrow,
+  .arch-arrow {
+    color: #9a6b1d !important;
+  }
+
+  .arch-tag,
+  .arch-node-title code,
+  .arch-node-desc code,
+  .roadmap-list code {
+    background: #fbf3e2 !important;
+    border-color: #c8953d !important;
+    color: #7d530e !important;
+  }
+
+  .takeaways-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .style-card-media {
+    background: #faf8f4 !important;
+    border-bottom: 1px solid #d9d0be !important;
+  }
+
+  .style-card-title {
+    color: #11131a !important;
+  }
+
+  .style-card-edition {
+    background: #fbf3e2 !important;
+    border-color: #c8953d !important;
+    color: #7d530e !important;
   }
 
   .pipeline-grid {
