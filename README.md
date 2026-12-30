@@ -15,6 +15,13 @@ Generative video models are great for individual shots, but multi-shot storytell
 * **Artist Iteration Loop:** Giving myself a fast way to preview takes side-by-side, approve a winner, dry-run payloads without burning API credits, and re-run a single shot without rebuilding the sequence.
 * **Cost & Reliability:** Separating `--dry-run` validation from `--live` API execution so prompt and file-path bugs are caught locally before hitting paid generation endpoints.
 
+## Why Gemini Omni 1.2 Flash (Trade-offs & Audio Strategy)
+While models like **Seedance** (or Veo / Kling) offer stronger raw motion complexity and camera control, I intentionally chose **Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash`)** as the primary engine for this 22-shot short because multi-shot directing depends heavily on **iteration budget and turnaround speed**:
+* **Native Joint Video + Voice/Foley Quality:** Omni generates visuals, lip-synced character dialogue, ambient forest soundscapes, and diegetic foley (bowstring creaks, footsteps, arrow whooshes) together in a single pass—eliminating separate lip-sync passes.
+* **Fast & Affordable Iteration (~$0.07/s at 720p):** Low per-second cost and ~45–90s render times made it practical to roll 15–20+ takes on subtle acting beats (`sh011`–`sh014`) and pick the best performance, rather than settling for 1–2 expensive generations.
+* **First/Last Keyframe Pinning & Clean SDK:** Native two-frame (`first_frame` → `last_frame`) interpolation plus first-party `google-genai` Files & Interactions APIs made deterministic CLI/FastAPI automation clean and reliable.
+* **Modular Audio Fallback (Built-In, Kept on Standby):** I also built a local F5-TTS voice engine (`pipeline/tts_engine.py`), a multimodal **voice-to-prompt converter** (`pipeline/prompt_builder.py`, which analyzes a dialogue WAV to extract pacing/acting cues into the video prompt), and local `demucs` stem separation (`pipeline/isolate_voices.py` / `pipeline/stem_separator.py`) as a backup audio pipeline. Once I locked reusable acoustic character profiles in `manifest.json` (`voices`) and injected them inline right before spoken lines, Omni's native voice quality and lip-sync were strong enough that I used **Omni-native audio end-to-end** for the final cut—while keeping the TTS + voice-to-prompt modules ready whenever strict voice cloning is needed.
+
 ## High-Level Architecture
 ```text
 manifest.json                 Single source of truth (prompts, voice locks, takes, frame refs)
