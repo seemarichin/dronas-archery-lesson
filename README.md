@@ -1,10 +1,12 @@
 # Drona's Archery Lesson — AI Animation Pipeline (`Shot Pipeline Studio`)
 
-A lightweight, manifest-driven pipeline and review tool built to produce *Drona's Archery Lesson* (`The Eye of the Bird`), a 2-minute stylized 3D animated short using generative video and image models.
+A lightweight, manifest-driven pipeline and review tool built to produce *Drona's Archery Lesson* (`The Eye of the Bird`), a 2-minute stylized 3D animated short (22 sequenced shots) using generative video and image models.
 
 Instead of manually managing dozens of disconnected prompts and downloads in browser tabs, this tool treats each shot as a structured asset with versioned takes, locked voice directions, and explicit start/end frame continuity.
 
-**Live Portfolio & Lookbook:** [https://seemarichin.github.io/dronas-archery-lesson/](https://seemarichin.github.io/dronas-archery-lesson/)
+**Live Portfolio, Final Cut & UI Walkthrough:** [https://seemarichin.github.io/dronas-archery-lesson/](https://seemarichin.github.io/dronas-archery-lesson/)
+
+[![Shot Pipeline Studio — UI & Storyboard Showcase](./assets/video/pipeline_studio_demo_poster.webp)](https://seemarichin.github.io/dronas-archery-lesson/)
 
 ## Why I Built It
 Generative video models are great for individual shots, but multi-shot storytelling breaks down quickly around **continuity, repeatability, and iteration speed**. I built this pipeline to solve four practical production problems:
@@ -27,48 +29,75 @@ Hastinapur API                FastAPI + Uvicorn backend (localhost:8000) serving
 pipeline/omni_worker.py       Python worker (--dry-run / --live) calling the Gemini Omni API & saving versioned takes
     │
     ▼
-Take Versioning & Assembly    Atomic take promotion (_v001.._v017 -> canonical) + FFmpeg master cut (pipeline/assemble.py)
+Take Versioning & Assembly    HTML5 206 streaming, atomic take promotion (_v001.._v017), & FFmpeg master cut (assemble.py)
+```
+
+## Repository Layout
+```text
+├── pipeline/          # Shot manifest, Pydantic validator, prompt builder, Omni/Comfy workers & FFmpeg assembler
+├── server/            # FastAPI backend (shot CRUD, take approval, dry/live runner, HTTP 206 media serving)
+├── web/               # React + TypeScript + Vite "Shot Pipeline Studio" UI
+├── tests/             # 111 offline pytest unit & API tests (zero paid API calls)
+├── scripts/           # Playwright UI demo recorder & FFmpeg multi-segment demo compiler
+├── build_portfolio.py # Static GitHub Pages showcase & landscape @media print PDF lookbook exporter
+└── index.html         # Live static portfolio showcase (served by GitHub Pages alongside assets/ & data/)
 ```
 
 ## Core Pipeline Modules
 * **`pipeline/manifest.json` & `pipeline/validate.py`** — Declarative shot ledger (`sequence_order`, reusable `voices` profiles, `first_frame`/`last_frame` continuity, prompts) validated with Pydantic v2 before any API run.
-* **`pipeline/prompt_builder.py`** — Content-addressed (`SHA-256`) prompt assembler injecting locked character voice profiles and global continuity rules into `<shot_id>_prompt.json`.
-* **`pipeline/omni_worker.py`** — Headless Gemini Omni 1.2 Flash worker defaulting to `--dry-run` with cost estimation, duration clamping, flushed `[UPLOAD]`/`[API]`/`[DOWN]` stage diagnostics, MP4 container metadata embedding, and versioned takes.
-* **`pipeline/frame_upres.py` & `pipeline/comfy_worker.py`** — Keyframe extraction, cleanup/upscaling (Nano Banana Pro), and deterministic ComfyUI 4x UltraSharp 1080p video upscaling.
-* **`pipeline/assemble.py`** — FFmpeg master & review-reel assembler normalizing clips to `1280x720` (`setsar=1`, `yuv420p`), EBU R128 `loudnorm`, and `0.12s` `xfade` + `acrossfade` transitions across cuts.
-* **`server/app.py` & `web/`** — Local FastAPI backend + React/TypeScript/Vite `Shot Pipeline Studio` UI, plus `build_portfolio.py` for static GitHub Pages export and landscape `@media print` PDF lookbook generation.
+* **`pipeline/prompt_builder.py`** — Content-addressed (`SHA-256`) prompt assembler injecting locked character voice profiles inline before dialogue cues and appending global continuity rules into `<shot_id>_prompt.json`.
+* **`pipeline/omni_worker.py`** — Headless Gemini Omni 1.2 Flash worker defaulting to `--dry-run` with per-second cost estimation, duration clamping, flushed `[UPLOAD]`/`[API]`/`[DOWN]` stage diagnostics, MP4 container metadata embedding, and versioned takes.
+* **`pipeline/frame_upres.py` & `pipeline/comfy_worker.py`** — Lossless frame extraction, targeted cleanup/upscaling (Nano Banana Pro), and idempotent ComfyUI 4x UltraSharp 1080p video upscaling.
+* **`pipeline/assemble.py`** — FFmpeg master & review-reel assembler normalizing mixed-resolution takes to `1280x720` (`setsar=1`, `yuv420p`), EBU R128 `loudnorm`, and sample-accurate `0.12s` `xfade` + `acrossfade` transitions.
+
+## Production Lessons & What I'd Build Next
+* **Spatial Prompt Control:** Replaced ambiguous camera verbs (*"zoom in"*, *"scale by 20%"*) with explicit boundary rules (*"crop top and left side, maintain aspect ratio"*) for reliable two-frame interpolation.
+* **Beat-Level Reaction Gating:** Added explicit hold clauses separating dialogue delivery from facial reaction beats so listeners don't react before a spoken line finishes.
+* **Synchronous Subprocess Bottlenecks:** Added flushed stage logging and hard request deadlines (`CallDeadline` + subprocess timeouts) to prevent silent UI hangs on long video calls.
+* **Clean Aesthetic Prompting:** Replaced studio-name shorthand with explicit volumetric shading, subsurface scattering, and golden-hour rim-lighting descriptions.
+* **Next Steps:** Migrate live runs to an async job queue (`Celery` / FastAPI `BackgroundTasks`) with WebSocket stdout streaming, add exponential-backoff interaction recovery inside `omni_worker.py`, and automate cut-point luma/color matching in `assemble.py`.
 
 ## Quickstart (Local Studio & CLI)
 
-1. **Configure API Key:**
-   Create a `.env` file in the project root:
-   ```env
-   GEMINI_API_KEY=your_api_key_here
-   ```
+### Prerequisites
+* **Python 3.10+**
+* **Node.js 18+** & `npm`
+* **FFmpeg** & **FFprobe** available on `PATH`
 
-2. **Launch Shot Pipeline Studio (FastAPI `:8000` + Vite `:5173`):**
-   ```powershell
-   .\start_studio.bat
-   ```
+### 1. Install Dependencies & Configure API Key
+```powershell
+pip install -r server/requirements.txt -r requirements-dev.txt
+npm install --prefix web
+```
 
-3. **Common CLI Workflows:**
-   ```powershell
-   # Validate manifest schema & local asset references
-   python pipeline/validate.py
+Create a `.env` file in the project root:
+```env
+GEMINI_API_KEY=your_api_key_here
+```
 
-   # Build prompt + preview Omni payload & estimated cost (safe default, $0)
-   python pipeline/prompt_builder.py --shot sh011
-   python pipeline/omni_worker.py --shot sh011 --dry-run
+### 2. Launch Shot Pipeline Studio (FastAPI `:8000` + Vite `:5173`)
+```powershell
+.\start_studio.bat
+```
 
-   # Assemble final 720p master cut (or --mode review with burned-in timecode slates)
-   python pipeline/assemble.py --mode master --res 1280x720
+### 3. Common CLI Workflows
+```powershell
+# Validate manifest schema & local asset references
+python pipeline/validate.py
 
-   # Export static read-only showcase to dist_portfolio/
-   python build_portfolio.py
-   ```
+# Build prompt + preview Omni payload & estimated cost (safe default, $0)
+python pipeline/prompt_builder.py --shot sh011
+python pipeline/omni_worker.py --shot sh011 --dry-run
+
+# Assemble final 720p master cut (or --mode review with burned-in timecode slates)
+python pipeline/assemble.py --mode master --res 1280x720
+
+# Export static read-only showcase to dist_portfolio/
+python build_portfolio.py
+```
 
 ## Testing
-Run the offline `pytest` suite (zero paid API calls):
+Run the offline `pytest` suite (`111` tests, zero paid API calls):
 ```powershell
 python -m pytest -v
 ```
