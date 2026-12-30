@@ -909,7 +909,7 @@ INDEX_HTML = """<!doctype html>
               </div>
               <h3 class="arch-node-title">Take Versioning &amp; Media Serving</h3>
               <p class="arch-node-desc">
-                HTML5 206 partial content streaming, <code>_v015.mp4</code> take history, and active take approval.
+                HTTP 206 byte-range video streaming, <code>v001+</code> versioned take history, and active take approval.
               </p>
             </div>
           </div>

@@ -36,7 +36,7 @@ Hastinapur API                FastAPI + Uvicorn backend (localhost:8000) serving
 pipeline/omni_worker.py       Python worker (--dry-run / --live) calling the Gemini Omni API & saving versioned takes
     │
     ▼
-Take Versioning & Assembly    HTML5 206 streaming, atomic take promotion (_v001.._v017), & FFmpeg master cut (assemble.py)
+Take Versioning & Assembly    HTTP 206 byte-range streaming, atomic take promotion (v001+), & FFmpeg master cut (assemble.py)
 ```
 
 ## Repository Layout
