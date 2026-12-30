@@ -948,32 +948,34 @@ INDEX_HTML = """<!doctype html>
               <span class="takeaway-num">01 · FRAMING</span>
               <h4>Spatial Prompt Control</h4>
               <p>
-                Replacing ambiguous camera terms (“zoom in”, “scale by 20%”) with explicit boundary rules
-                (“crop top and left side, maintain aspect ratio”) for reliable two-frame framing.
+                Replaced vague camera verbs (“zoom in”, “scale by 20%”) with explicit framing rules
+                (“crop top and left side, maintain aspect ratio”) for reliable start-to-end keyframe transitions.
               </p>
             </article>
             <article class="takeaway-card">
               <span class="takeaway-num">02 · ACTING TIMING</span>
-              <h4>Beat-Level Reaction Gating</h4>
+              <h4>Timing Reactions Around Dialogue</h4>
               <p>
-                Using explicit hold clauses in video prompts to separate dialogue delivery from facial
-                reaction timing—preventing premature expressions before a line completes.
+                Added explicit hold clauses so listening characters hold their expression until a spoken
+                line finishes instead of reacting early.
               </p>
             </article>
             <article class="takeaway-card">
-              <span class="takeaway-num">03 · OBSERVABILITY</span>
-              <h4>Synchronous Blocking Diagnostics</h4>
+              <span class="takeaway-num">03 · RELIABILITY</span>
+              <h4>Preventing Silent UI Hangs</h4>
               <p>
-                Identifying UI hangs caused by synchronous subprocess calls in FastAPI routes and outlining
-                the next-step migration to async job queues with polling/WebSocket log streaming.
+                Because live video calls take 1–4 minutes, running the worker synchronously inside one
+                HTTP request left the UI waiting with no progress output. Added <code>[UPLOAD]</code> /
+                <code>[API]</code> / <code>[DOWN]</code> stage timing logs and strict timeouts so stalled
+                requests fail fast and report exactly where they stopped.
               </p>
             </article>
             <article class="takeaway-card">
               <span class="takeaway-num">04 · LOOKDEV</span>
-              <h4>Clean Aesthetic Prompting</h4>
+              <h4>Clean Look-Dev Prompting</h4>
               <p>
-                Moving away from trademarked studio names to descriptive volumetric shading, subsurface
-                scattering, and golden-hour rim-lighting specifications.
+                Replaced studio-name shorthand with direct lighting and material cues—volumetric sunbeams,
+                soft skin shading, and golden-hour rim light.
               </p>
             </article>
           </div>
@@ -987,18 +989,20 @@ INDEX_HTML = """<!doctype html>
           </div>
           <ul class="roadmap-list">
             <li>
-              <strong>Background jobs &amp; live terminal streaming</strong> so video runs execute
-              in the background and stream <code>[UPLOAD]</code> / <code>[API]</code> /
-              <code>[DOWN]</code> logs live into the Studio UI without blocking the browser.
+              <strong>Background jobs &amp; live terminal streaming:</strong> Run generations in the
+              background instead of holding open one HTTP request, streaming terminal lines live to
+              the UI so you can switch shots or refresh the page mid-render.
             </li>
             <li>
-              <strong>Automatic retries &amp; take recovery</strong> inside
-              <code>omni_worker.py</code> to retry temporary API timeouts and re-download finished
-              renders via their saved <code>interaction_id</code> if a connection drops.
+              <strong>Automatic retries &amp; take recovery:</strong> Automatically retry temporary
+              API timeouts (waiting progressively longer between attempts) and recover already-finished
+              renders using their saved <code>interaction_id</code> if a connection drops, avoiding
+              wasted credits.
             </li>
             <li>
-              <strong>Automatic cut-point lighting match</strong> in <code>assemble.py</code> to
-              smooth small brightness or warmth shifts between consecutive shots at zero API cost.
+              <strong>Automatic cut-point lighting match:</strong> Compare the last frame of one shot
+              against the first frame of the next inside <code>assemble.py</code> to smooth out small
+              brightness or warmth shifts across cuts without spending extra generation credits.
             </li>
           </ul>
         </div>
