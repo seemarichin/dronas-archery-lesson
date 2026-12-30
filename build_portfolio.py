@@ -1059,7 +1059,7 @@ INDEX_HTML = """<!doctype html>
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>Chronicles of Hastinapur · Static Portfolio Export (Read-Only)</span>
+        <span>Chronicles of Hastinapur · Architected &amp; Directed with Google Antigravity + Gemini Omni</span>
         <span class="mono-muted" id="footer-meta"></span>
       </div>
     </footer>

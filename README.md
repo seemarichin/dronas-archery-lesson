@@ -111,3 +111,6 @@ Run the offline `pytest` suite (`111` tests, zero paid API calls):
 ```powershell
 python -m pytest -v
 ```
+
+## Development Workflow
+Designed and directed around real shot-production bottlenecks, using **Google Antigravity** to accelerate FastAPI/React scaffolding and `pytest` coverage while keeping manifest architecture, `--dry-run` cost guards, FFmpeg assembly rules, and shot-to-shot continuity under direct manual control.
