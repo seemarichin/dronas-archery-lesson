@@ -5,22 +5,22 @@
   "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
   "repo_url": "https://github.com/seemarichin/dronas-archery-lesson",
   "global_prompt_suffix": "All characters have completely smooth, plain, bare, unmarked foreheads with clear skin.",
-  "generated_at": "2026-12-31T21:03:32.459632+00:00",
+  "generated_at": "2026-12-31T21:28:36.938714+00:00",
   "stats": {
     "shot_count": 20,
     "active_takes": 20,
     "runtime_sec": 112.2,
     "turnaround_count": 29,
     "style_exploration_count": 2,
-    "raw_images_mb": 131.76,
+    "raw_images_mb": 129.04,
     "optimized_images_mb": 5.89,
-    "image_savings_pct": 95.5
+    "image_savings_pct": 95.4
   },
   "featured_video": {
     "included": true,
     "path": "assets/video/hastinapur_master_1280x720.mp4",
     "filename": "hastinapur_master_1280x720.mp4",
-    "size_mb": 46.56,
+    "size_mb": 46.24,
     "duration_sec": 112.2,
     "resolution": "1280x720",
     "fps": 30,
@@ -641,12 +641,12 @@
       "first_frame": "assets/shots/sh012_start.webp",
       "last_frame": "assets/shots/sh014_end.webp",
       "active_take": {
-        "take": "v025",
+        "take": "v026",
         "approved": false,
         "duration_sec": 9,
         "resolution": "720p",
-        "input_hash": "7f1b7bb50997",
-        "generated_at": "2026-12-31T20:23:25.573526+00:00"
+        "input_hash": "ea3e405bdeb2",
+        "generated_at": "2026-12-31T21:12:46.813416+00:00"
       }
     },
     {
