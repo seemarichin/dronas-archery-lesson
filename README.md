@@ -72,6 +72,7 @@ Take Versioning & Assembly    HTTP 206 byte-range streaming, atomic take promoti
   * **Background jobs & live terminal streaming:** Run generations in the background instead of holding open one HTTP request, streaming terminal lines live to the UI so you can switch shots or refresh the page mid-render.
   * **Automatic retries & take recovery:** Automatically retry temporary API timeouts (waiting progressively longer between attempts) and recover already-finished renders using their saved `interaction_id` if a connection drops, avoiding wasted credits.
   * **Automatic cut-point lighting match:** Compare the last frame of one shot against the first frame of the next inside `assemble.py` to smooth out small brightness or warmth shifts across cuts without spending extra generation credits.
+  * **Final 1080p production master pass:** The current master cut is rendered at `1280×720` for rapid iteration and lightweight GitHub Pages streaming, with an optional generative upres / ComfyUI `1080p` UltraSharp pass (`pipeline/comfy_worker.py`) reserved as the final finishing stage once picture lock is complete.
 
 ## Quickstart (Local Studio & CLI)
 

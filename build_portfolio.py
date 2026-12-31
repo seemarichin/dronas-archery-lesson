@@ -1089,6 +1089,12 @@ INDEX_HTML = """<!doctype html>
               against the first frame of the next inside <code>assemble.py</code> to smooth out small
               brightness or warmth shifts across cuts without spending extra generation credits.
             </li>
+            <li>
+              <strong>Final 1080p production master pass:</strong> The current master cut is rendered
+              at <code>1280×720</code> for rapid iteration and fast GitHub Pages streaming, with an
+              optional generative upres / ComfyUI <code>1080p</code> UltraSharp pass
+              (<code>comfy_worker.py</code>) reserved as the final finishing stage after picture lock.
+            </li>
           </ul>
         </div>
       </section>
