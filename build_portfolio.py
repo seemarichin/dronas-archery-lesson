@@ -714,12 +714,89 @@ def build_portfolio_data(
         "shot_id": "sh008_5",
         "title": "Hybrid Model Fallback: 6-Character Ensemble Wide Shot (sh008_5)",
         "caption": (
-            "Gemini Omni 1.2 Flash handled 21 of 22 single- and two-character shots cleanly with fast iteration "
-            "and native voice/foley, while wide ensemble framing with six small faces introduced subtle facial drift. "
-            "Because the pipeline tracks takes as model-agnostic versioned assets, dropping a Seedance render in as "
-            "take v007 flowed straight into active approval and FFmpeg assembly with zero code changes."
+            f"Gemini Omni 1.2 Flash handled {max(0, len(shots_out) - 1)} of {len(shots_out)} single- and two-character shots "
+            "cleanly with fast iteration and native voice/foley, while wide ensemble framing with six small faces "
+            "introduced subtle facial drift. Because the pipeline tracks takes as model-agnostic versioned assets, "
+            "dropping a Seedance render in as take v007 flowed straight into active approval and FFmpeg assembly with zero code changes."
         ),
         "items": comparison_items,
+    }
+
+    # 3d. Surgical Video-to-Video Cleanup (sh011: v024 Before vs v025 After Omni Video Edit)
+    video_edit_specs = [
+        {
+            "shot_id": "sh011",
+            "take": "v024",
+            "model_label": "Before — Original Take v024",
+            "status_badge": "TAKE v024 · BEFORE EDIT",
+            "is_active": False,
+            "poster_sec": 2.0,
+            "src": outputs_dir / "sh011" / "video" / "takes" / "sh011_omni_v024.mp4",
+            "dest_stem": "sh011_v024_before_edit",
+            "notes": (
+                "Guru Drona walks in from off-screen left at 0:01 with a hallucinated forehead tilak, then turns into "
+                "side profile by last_frame where his forehead center is hidden—preventing keyframe-based 'Clean & Upres Frame' cleanup."
+            ),
+        },
+        {
+            "shot_id": "sh011",
+            "take": "v025",
+            "model_label": "After — Omni Video Edit v025",
+            "status_badge": "TAKE v025 · OMNI EDIT · ACTIVE",
+            "is_active": True,
+            "poster_sec": 2.0,
+            "src": outputs_dir / "sh011" / "video" / "takes" / "sh011_omni_v025.mp4",
+            "dest_stem": "sh011_v025_omni_edit",
+            "notes": (
+                "Turn-by-turn Gemini Omni video edit (via previous_interaction_id) cleanly removes Drona's forehead tilak "
+                "across his entire entrance while preserving the exact two-character acting, camera push-in, and lossless v024 audio."
+            ),
+        },
+    ]
+    video_edit_items: list[dict[str, Any]] = []
+    for spec in video_edit_specs:
+        src_clip_ve: Path = spec["src"]
+        if not src_clip_ve.exists() or not src_clip_ve.is_file():
+            continue
+        clip_probed_ve = probe_video_metadata(src_clip_ve)
+        clip_dest_ve = comp_dir / f"{spec['dest_stem']}.mp4"
+        ok_clip_ve, clip_mb_ve, _ = prepare_web_video(src_clip_ve, clip_dest_ve, max_video_mb=max_video_mb)
+        if not ok_clip_ve:
+            continue
+        poster_dest_ve = comp_dir / f"{spec['dest_stem']}_poster.webp"
+        poster_rel_ve = (
+            poster_dest_ve.relative_to(dist_dir).as_posix()
+            if extract_video_poster(clip_dest_ve, poster_dest_ve, timestamp_sec=float(spec.get("poster_sec", 2.0)))
+            else None
+        )
+        video_edit_items.append(
+            {
+                "shot_id": spec["shot_id"],
+                "take": spec["take"],
+                "model_label": spec["model_label"],
+                "status_badge": spec["status_badge"],
+                "is_active": spec["is_active"],
+                "path": clip_dest_ve.relative_to(dist_dir).as_posix(),
+                "poster": poster_rel_ve,
+                "size_mb": clip_mb_ve,
+                "duration_sec": clip_probed_ve.get("duration_sec"),
+                "resolution": clip_probed_ve.get("resolution") or "1280x720",
+                "notes": spec["notes"],
+            }
+        )
+
+    video_edit_comparison: dict[str, Any] = {
+        "shot_id": "sh011",
+        "title": "Surgical Video-to-Video Cleanup: Off-Screen Entrance Artifact Removal (sh011)",
+        "caption": (
+            "On most shots, 'Clean & Upres Frame' removes unwanted forehead markings on first_frame and last_frame before "
+            "generation. On sh011 (take v024), however, Guru Drona is completely off-screen in first_frame and turns into "
+            "side profile in last_frame with the center of his forehead hidden from camera—so keyframe cleanup could not "
+            "constrain his entrance, and Omni hallucinated a tilak as he walked in. Rather than discarding an approved 8s "
+            "two-character performance, we ran a turn-by-turn Gemini Omni video edit (previous_interaction_id, ~$0.56 at 720p) "
+            "to remove the forehead marking in-place and losslessly muxed v024's original dialogue audio onto take v025."
+        ),
+        "items": video_edit_items,
     }
 
     test_func_count = count_pytest_functions(TESTS_DIR)
@@ -808,6 +885,7 @@ def build_portfolio_data(
         "featured_video": featured_video,
         "studio_demo_video": studio_demo_video,
         "model_comparison": model_comparison,
+        "video_edit_comparison": video_edit_comparison,
         "pipeline_architecture": pipeline_architecture,
         "style_exploration": style_exploration,
         "turnarounds": turnarounds,
@@ -1020,6 +1098,18 @@ INDEX_HTML = """<!doctype html>
             <p class="section-caption" id="model-compare-caption"></p>
           </div>
           <div class="model-compare-grid" id="model-compare-grid"></div>
+        </div>
+
+        <!-- Surgical Video-to-Video Cleanup: sh011 v024 (Before) vs v025 (After Omni Edit) -->
+        <div class="eng-subsection model-compare-panel" id="video-edit-compare-panel">
+          <div class="subsection-head">
+            <span class="subsection-eyebrow">VIDEO-TO-VIDEO ARTIFACT CLEANUP · OFF-SCREEN ENTRANCE CASE STUDY</span>
+            <h3 class="subsection-title" id="video-edit-compare-title">
+              Surgical Video-to-Video Cleanup: Off-Screen Entrance Artifact Removal (sh011)
+            </h3>
+            <p class="section-caption" id="video-edit-compare-caption"></p>
+          </div>
+          <div class="model-compare-grid" id="video-edit-compare-grid"></div>
         </div>
 
         <!-- Production Engineering Takeaways (4-Card Grid) -->
@@ -2922,12 +3012,11 @@ APP_JS = r"""(function () {
     }
   }
 
-  function renderModelComparison(data) {
-    const panel = document.getElementById("model-compare-panel");
-    const grid = document.getElementById("model-compare-grid");
-    const titleEl = document.getElementById("model-compare-title");
-    const capEl = document.getElementById("model-compare-caption");
-    const mc = data.model_comparison;
+  function renderComparisonBlock(mc, ids) {
+    const panel = document.getElementById(ids.panel);
+    const grid = document.getElementById(ids.grid);
+    const titleEl = document.getElementById(ids.title);
+    const capEl = document.getElementById(ids.caption);
 
     if (!panel || !grid) return;
     if (!mc || !Array.isArray(mc.items) || mc.items.length === 0) {
@@ -2984,6 +3073,21 @@ APP_JS = r"""(function () {
 
       grid.appendChild(card);
     }
+  }
+
+  function renderModelComparison(data) {
+    renderComparisonBlock(data.model_comparison, {
+      panel: "model-compare-panel",
+      grid: "model-compare-grid",
+      title: "model-compare-title",
+      caption: "model-compare-caption",
+    });
+    renderComparisonBlock(data.video_edit_comparison, {
+      panel: "video-edit-compare-panel",
+      grid: "video-edit-compare-grid",
+      title: "video-edit-compare-title",
+      caption: "video-edit-compare-caption",
+    });
   }
 
   function renderPipeline(data) {

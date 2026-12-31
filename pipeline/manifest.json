@@ -11,7 +11,7 @@
   "shots": [
     {
       "shot_id": "sh002",
-      "sequence_order": 2,
+      "sequence_order": 1,
       "title": "Kingdom Establishing & Aerial Sunrise (Hastinapur)",
       "timecode": "00:00 - 00:04",
       "speaker": "Narrator",
@@ -32,7 +32,7 @@
     },
     {
       "shot_id": "sh003",
-      "sequence_order": 3,
+      "sequence_order": 2,
       "title": "Character Card: Yudhishthira (Intro Animation)",
       "timecode": "00:04 - 00:08",
       "speaker": "Narrator",
@@ -53,7 +53,7 @@
     },
     {
       "shot_id": "sh004",
-      "sequence_order": 4,
+      "sequence_order": 3,
       "title": "Character Card: Bhima (Intro Animation)",
       "timecode": "00:08 - 00:14",
       "speaker": "Narrator",
@@ -74,7 +74,7 @@
     },
     {
       "shot_id": "sh005",
-      "sequence_order": 5,
+      "sequence_order": 4,
       "title": "Character Card: Arjuna (Intro Animation)",
       "timecode": "00:14 - 00:19",
       "speaker": "Arjuna",
@@ -95,7 +95,7 @@
     },
     {
       "shot_id": "sh006",
-      "sequence_order": 6,
+      "sequence_order": 5,
       "title": "Character Card: Nakula & Sahadeva (Intro Animation)",
       "timecode": "00:19 - 00:25",
       "speaker": "Narrator",
@@ -116,9 +116,9 @@
     },
     {
       "shot_id": "sh007",
-      "sequence_order": 7,
+      "sequence_order": 6,
       "title": "Episode 1 Title Card (The Eye of the Bird)",
-      "timecode": "00:25 - 00:30",
+      "timecode": "00:25 - 00:32",
       "speaker": "Narrator",
       "dialogue": "Episode One: The Eye of the Bird.",
       "video": {
@@ -137,9 +137,9 @@
     },
     {
       "shot_id": "sh008",
-      "sequence_order": 8,
+      "sequence_order": 7,
       "title": "Kingdom Establishing & Aerial Glide (Hastinapur)",
-      "timecode": "00:30 - 00:38",
+      "timecode": "00:32 - 00:40",
       "speaker": "",
       "dialogue": "",
       "video": {
@@ -158,9 +158,9 @@
     },
     {
       "shot_id": "sh008_5",
-      "sequence_order": 9,
+      "sequence_order": 8,
       "title": "Banyan Clearing Introduction (A Simple Test)",
-      "timecode": "00:38 - 00:43",
+      "timecode": "00:40 - 00:45",
       "speaker": "Guru Drona",
       "dialogue": "Today, my boys, a simple test.",
       "video": {
@@ -178,9 +178,9 @@
     },
     {
       "shot_id": "sh009",
-      "sequence_order": 11,
+      "sequence_order": 9,
       "title": "Lineup & Challenge Setup (Shot 1)",
-      "timecode": "00:49 - 00:55",
+      "timecode": "00:45 - 00:51",
       "speaker": "Guru Drona",
       "dialogue": "Strike the wooden bird's right eye. First… tell me what you see.",
       "video": {
@@ -199,93 +199,51 @@
     },
     {
       "shot_id": "sh011",
-      "sequence_order": 12,
-      "title": "Yudhishthira Close-Up",
-      "timecode": "00:55 - 01:00",
-      "speaker": "Yudhishthira",
-      "dialogue": "I see the tree, the branches and the leaves.",
+      "sequence_order": 10,
+      "title": "Yudhishthira & Guru Drona Continuous Two-Shot",
+      "timecode": "00:51 - 00:59",
+      "speaker": "Yudhishthira & Guru Drona",
+      "dialogue": "I see the tree, the branches and the leaves. / You see too much. Step aside.",
       "video": {
-        "duration_sec": 4,
+        "duration_sec": 8,
         "first_frame": "refs/shots/sh011_start.png",
-        "last_frame": "refs/shots/sh012_start_2.jpeg",
+        "last_frame": "refs/shots/sh012_end_2.jpeg",
         "reference_images": [],
-        "prompt": "Static locked-off medium close-up in the sunlit ancient banyan forest clearing. On the right, Yudhishthira is practicing archery, holding his drawn wooden bow and arrow raised toward the upper right, eyes glancing wide across the forest around him as he speaks. Elderly Guru Drona calmly steps into the left side of the frame from off-screen left, holding his crooked wooden staff in his left hand, and comes to a stop looking attentively toward Yudhishthira. Both characters have completely smooth, plain, bare, unmarked foreheads with clear skin. Stylized 3D animated feature film aesthetic, smooth volumetric shading, golden morning sunbeams, shallow depth of field, soft breeze moving their hair and the background leaves. Soundscape: soft birdsong, rustling leaves, gentle footsteps on the forest floor as Drona enters, and Yudhishthira saying: 'I see the tree, the branches and the leaves.'"
+        "prompt": "Continuous 8-second shot in the sunlit ancient banyan forest clearing, stylized 3D animated feature film aesthetic with smooth volumetric shading and golden morning sunbeams. In the first half (0–4s), hold a steady medium close-up on Yudhishthira on the right as he holds his drawn wooden bow and arrow toward the upper right, eyes glancing wide across the canopy as he speaks clearly: 'I see the tree, the branches and the leaves.' While he finishes speaking, elderly Guru Drona calmly steps into the left side of the frame holding his crooked wooden staff in his left hand and comes to a stop looking attentively at Yudhishthira. In the second half (4–8s), the camera transitions into a smooth, slow cinematic push-in (gentle dolly zoom-in) to tighten the framing on both characters. Drona gives a slight, calm nod and speaks gently yet firmly in a measured, wise elderly mentor voice: 'You see too much. Step aside.' His lips move naturally with the dialogue while his eyes remain fixed on Yudhishthira. Throughout Drona's line, Yudhishthira holds his steady stance and slight, attentive smile without reacting yet. Only after Drona finishes the last word 'aside,' as the push-in lands on the tighter chest-and-waist-up close-up, Yudhishthira's smile slowly fades in quiet surprise; a soft, disappointed expression settles over his face, his gaze lowers slightly, and his shoulders droop as he gently relaxes his stance. Soft morning breeze sways the background leaves and golden dust motes drift through the sunbeams. Soundscape: soft morning birdsong, gentle footsteps on the forest floor as Drona enters, faint wooden creak of the bowstring, and rustling leaves."
       },
       "audio": {
         "source": "omni_native",
-        "notes": "Yudhishthira speaks on-camera coupled with soft birdsong and rustling leaves.",
+        "notes": "8s continuous two-beat dialogue shot; Yudhishthira speaks first (0–4s) as Drona enters, then Drona replies (4–8s) as the camera pushes in to Yudhishthira's reaction.",
         "isolated_vocals": "refs/audio/sh011/vocals.wav"
       },
-      "notes": "Medium close-up of Yudhishthira answering Guru Drona's question."
+      "notes": "Merged sh011 + sh012 into one continuous 8s take (sh011_start.png -> sh012_end_2.jpeg) for seamless lighting, motion, and performance continuity."
     },
     {
       "shot_id": "sh012",
-      "sequence_order": 13,
-      "title": "Guru Drona & Yudhishthira Two-Shot",
-      "timecode": "01:00 - 01:05",
-      "speaker": "Guru Drona",
-      "dialogue": "You see too much. Step aside.",
+      "sequence_order": 11,
+      "title": "Bhima & Guru Drona Continuous Two-Shot",
+      "timecode": "00:59 - 01:08",
+      "speaker": "Bhima & Guru Drona",
+      "dialogue": "I see the huge banyan tree, the blue sky, and… the whole bird! / Lower your bow, Bhima.",
       "video": {
-        "duration_sec": 4,
-        "first_frame": "refs/shots/sh012_start_2.jpeg",
-        "last_frame": "refs/shots/sh012_end_2.jpeg",
-        "reference_images": [],
-        "prompt": "Smooth, slow cinematic push-in (gentle dolly zoom-in) transitioning from the wider shot into a tighter medium close-up, stylized 3D animated feature film aesthetic with smooth volumetric shading. In the sunlit ancient banyan forest clearing, elderly Guru Drona stands on the left holding his crooked wooden staff, and young Yudhishthira stands on the right holding his drawn wooden bow steady with a calm, slight smile. Immediately at the start of the shot, the camera glides smoothly forward and slightly inward to tighten the framing on both characters as Drona gives a slight, calm nod and speaks gently yet firmly in a measured, wise voice: \"You see too much. Step aside.\" His lips move naturally with the dialogue, eyes remaining fixed on Yudhishthira. Throughout the entire time Drona is speaking, Yudhishthira holds his steady stance and slight, attentive smile without reacting yet. Only after Drona finishes the last word \"aside,\" the push-in lands on the tighter chest-and-waist-up close-up as Yudhishthira's smile slowly fades in quiet surprise; a soft, disappointed expression settles over his face, his gaze lowers slightly, and his shoulders droop a bit as he gently relaxes his stance. Soft morning breeze sways the background leaves and golden dust motes drift through the sunbeams. Soundscape: soft morning birdsong, faint wooden creak of the bowstring, gentle rustling leaves."
-      },
-      "audio": {
-        "source": "omni_native",
-        "notes": "Guru Drona speaks on-camera coupled with soft morning birdsong, gentle footsteps on the forest floor, and faint wooden creak of the bowstring.",
-        "isolated_vocals": "refs/audio/sh012/vocals.wav"
-      },
-      "notes": "Locked-off shot with no start frame; Drona walks in from screen-left to hit last_frame, dialogue lands as he stops, reaction in second half."
-    },
-    {
-      "shot_id": "sh013",
-      "sequence_order": 14,
-      "title": "Bhima Close-Up",
-      "timecode": "01:05 - 01:11",
-      "speaker": "Bhima",
-      "dialogue": "I see the huge banyan tree, the blue sky, and… the whole bird!",
-      "video": {
-        "duration_sec": 6,
-        "first_frame": "refs/shots/sh013_start.png",
-        "last_frame": "refs/shots/sh013_end.png",
-        "reference_images": [],
-        "prompt": "Static locked-off medium close-up animating the exact scene from the starting image. No camera movement, no zoom, no pan. Bhima keeps both hands firmly on his raised wooden bow and nocked arrow throughout the clip, tilting his head slightly as his eyes wander cheerfully across the canopy. Completely smooth, plain, bare, unmarked forehead with clear skin—no tilak. Keep the wooden bow and arrow fully visible and unchanged. Subtle blinking, calm breathing, gentle morning breeze, and golden dust motes drifting in the sunlight. Soundscape: soft birdsong, rustling leaves, and Bhima saying: 'I see the huge banyan tree, the blue sky, and… the whole bird!'"
-      },
-      "audio": {
-        "source": "omni_native",
-        "notes": "Bhima speaks on-camera coupled with soft birdsong and rustling leaves.",
-        "isolated_vocals": "refs/audio/sh013/vocals.wav"
-      },
-      "notes": "Locked-off start-to-end transition for Bhima close-up."
-    },
-    {
-      "shot_id": "sh014",
-      "sequence_order": 15,
-      "title": "Guru Drona & Bhima Two-Shot",
-      "timecode": "01:11 - 01:14",
-      "speaker": "Guru Drona",
-      "dialogue": "Lower your bow, Bhima.",
-      "video": {
-        "duration_sec": 3,
-        "first_frame": "refs/shots/sh013_end.png",
+        "duration_sec": 9,
+        "first_frame": "refs/shots/sh012_start.png",
         "last_frame": "refs/shots/sh014_end.png",
         "reference_images": [],
-        "prompt": "Static locked-off over-the-shoulder medium shot animating the exact scene from the starting image. No camera movement, no zoom, no pan. In the left foreground, elderly Guru Drona remains steady with his back and right profile partially to the camera, holding his single wooden staff in his right hand. Keeping his eyes on Bhima, Drona gives an amused, gentle shake of his head as he speaks warmly: \"Lower your bow, Bhima.\" Then he reaches out with his free left hand toward the right side of the frame to give Bhima a gentle, reassuring tap on the shoulder (or stops just shy of touching if needed for clean arm geometry). On the right, young Bhima holds his cheerful, hopeful smile and drawn bow right until Drona speaks and taps him—then his smile drops into a sad, deflated frown, his eyebrows dip, his shoulders droop, and he slowly relaxes and lowers his wooden recurve bow and arrow. Both characters have completely smooth, plain, bare, unmarked foreheads with clear skin—no tilak. Keep the wooden bow and nocked arrow fully visible and held firmly in Bhima's hands. Subtle blinking, calm breathing, gentle morning breeze swaying the banyan leaves, and golden dust motes drifting through the diagonal sunbeams. Soundscape: soft birdsong, rustling leaves, and a warm, amused elderly mentor voice saying: 'Lower your bow, Bhima.' Pixar-style 3D animated film aesthetic, rich warm morning lighting, consistent character faces and shallow depth of field."
+        "prompt": "Continuous 9-second static locked-off shot in the sunlit ancient banyan forest clearing, stylized 3D animated feature film aesthetic with smooth volumetric shading, rich warm golden morning lighting, and shallow depth of field. No camera movement, no zoom, no pan. In the first half (0–5.5s), Bhima stands on the right holding both hands firmly on his raised wooden bow and nocked arrow, tilting his head slightly as his eyes wander cheerfully across the canopy while speaking warmly: 'I see the huge banyan tree, the blue sky, and… the whole bird!' In the left foreground, elderly Guru Drona remains steady with his back and right profile partially to the camera, holding his single wooden staff in his right hand, watching Bhima attentively. After a brief half-second pause (5.5–9s), Drona keeps his eyes on Bhima, gives an amused, gentle shake of his head, and speaks warmly: 'Lower your bow, Bhima.' As he speaks, Drona reaches out with his free left hand toward the right side of the frame to give Bhima a gentle, reassuring tap on the shoulder (or stops just shy of touching if needed for clean arm geometry). Bhima holds his cheerful, hopeful smile and drawn bow right until Drona speaks and taps him—then his smile drops into a sad, deflated frown, his eyebrows dip, his shoulders droop, and he slowly relaxes and lowers his wooden recurve bow and arrow. Both characters have completely smooth, plain, bare, unmarked foreheads with clear skin—no tilak. Keep the wooden bow and nocked arrow fully visible and held firmly in Bhima's hands throughout the clip. Subtle blinking, calm breathing, gentle morning breeze swaying the banyan leaves, and golden dust motes drifting through the diagonal sunbeams. Soundscape: soft birdsong, rustling leaves, gentle forest ambience."
       },
       "audio": {
         "source": "omni_native",
-        "notes": "3-second over-the-shoulder two-shot; Drona speaks 'Lower your bow, Bhima.' and gently lowers Bhima's confidence.",
-        "isolated_vocals": "refs/audio/sh014/vocals.wav"
+        "notes": "9s continuous locked-off two-beat dialogue shot; Bhima speaks first (0–5.5s), brief pause, then Drona speaks 'Lower your bow, Bhima.' and lowers Bhima's confidence.",
+        "isolated_vocals": "refs/audio/sh012/vocals.wav"
       },
-      "notes": "3s locked-off start-to-end transition."
+      "notes": "Merged sh013 + sh014 into one continuous 9s take (sh013_start.png -> sh014_end.png) for seamless lighting, motion, and performance continuity."
     },
     {
       "shot_id": "sh015",
-      "sequence_order": 16,
+      "sequence_order": 12,
       "title": "Nakula & Sahadeva Two-Shot",
-      "timecode": "01:14 - 01:22",
+      "timecode": "01:08 - 01:16",
       "speaker": "Nakula, Sahadeva & Guru Drona",
       "dialogue": "I see the swaying branches, the golden light, and the bird! / Oh! And I see a little butterfly! / Step back, my boys.",
       "video": {
@@ -304,9 +262,9 @@
     },
     {
       "shot_id": "sh016",
-      "sequence_order": 17,
+      "sequence_order": 13,
       "title": "Guru Drona Focus (Now Arjuna)",
-      "timecode": "01:22 - 01:28",
+      "timecode": "01:16 - 01:22",
       "speaker": "Guru Drona",
       "dialogue": "Now Arjuna… what do you see?",
       "video": {
@@ -325,9 +283,9 @@
     },
     {
       "shot_id": "sh017",
-      "sequence_order": 18,
+      "sequence_order": 14,
       "title": "Arjuna Close-Up",
-      "timecode": "01:28 - 01:36",
+      "timecode": "01:22 - 01:30",
       "speaker": "Arjuna",
       "dialogue": "Only the bird's right eye, Gurudev. Nothing else.",
       "video": {
@@ -346,9 +304,9 @@
     },
     {
       "shot_id": "sh018",
-      "sequence_order": 19,
+      "sequence_order": 15,
       "title": "Guru Drona Approval (Then Shoot)",
-      "timecode": "01:36 - 01:40",
+      "timecode": "01:30 - 01:34",
       "speaker": "Guru Drona",
       "dialogue": "Then shoot.",
       "video": {
@@ -367,9 +325,9 @@
     },
     {
       "shot_id": "sh018_5",
-      "sequence_order": 20,
+      "sequence_order": 16,
       "title": "Arjuna Heroic Push-In (Lock Focus)",
-      "timecode": "01:40 - 01:44",
+      "timecode": "01:34 - 01:38",
       "speaker": "None",
       "dialogue": "",
       "video": {
@@ -388,9 +346,9 @@
     },
     {
       "shot_id": "sh019",
-      "sequence_order": 21,
+      "sequence_order": 17,
       "title": "Arjuna Arrow Release",
-      "timecode": "01:44 - 01:48",
+      "timecode": "01:38 - 01:42",
       "speaker": "None",
       "dialogue": "",
       "video": {
@@ -410,9 +368,9 @@
     },
     {
       "shot_id": "sh020",
-      "sequence_order": 22,
+      "sequence_order": 18,
       "title": "Flying Arrow Tracking Shot",
-      "timecode": "01:48 - 01:52",
+      "timecode": "01:42 - 01:46",
       "speaker": "None",
       "dialogue": "",
       "video": {
@@ -431,9 +389,9 @@
     },
     {
       "shot_id": "sh021",
-      "sequence_order": 23,
+      "sequence_order": 19,
       "title": "Arrow Impact (Bird's Eye Target)",
-      "timecode": "01:52 - 01:56",
+      "timecode": "01:46 - 01:50",
       "speaker": "None",
       "dialogue": "",
       "video": {
@@ -452,9 +410,9 @@
     },
     {
       "shot_id": "sh022",
-      "sequence_order": 24,
+      "sequence_order": 20,
       "title": "Bird Shattering & End-Credits Voiceover",
-      "timecode": "01:56 - 02:11",
+      "timecode": "01:50 - 02:05",
       "speaker": "Narrator",
       "dialogue": "When you keep your focus on what truly matters… nothing can stand in your way.",
       "video": {

@@ -28,6 +28,13 @@ While models like **Seedance** (or Veo / Kling) offer stronger raw motion comple
 | [![sh008_5 Take v006 (Gemini Omni)](./assets/video/comparisons/sh008_5_v006_omni_poster.webp)](./assets/video/comparisons/sh008_5_v006_omni.mp4) | [![sh008_5 Take v007 (Seedance)](./assets/video/comparisons/sh008_5_v007_seedance_poster.webp)](./assets/video/comparisons/sh008_5_v007_seedance.mp4) |
 | Six small simultaneous faces shift toward flatter shading and subtle eye/mouth drift on the listening princes. ([Watch `v006` MP4](./assets/video/comparisons/sh008_5_v006_omni.mp4)) | Preserves consistent 3D volumetric facial proportions, natural eye-lines, and sunbeam depth across all six characters. ([Watch `v007` MP4](./assets/video/comparisons/sh008_5_v007_seedance.mp4)) |
 
+* **Surgical Video-to-Video Cleanup When Keyframes Cannot Constrain an Off-Screen Entrance (`sh011` — `v024` vs. `v025`):** For most shots, `Clean & Upres Frame` removes unwanted forehead markings on `first_frame` and `last_frame` before generation. On `sh011` (`v024`), however, Guru Drona starts completely off-screen in `first_frame` and turns into side profile in `last_frame` with the center of his forehead hidden from camera—so keyframe cleanup could not constrain his entrance, and Omni hallucinated a tilak as he walked in at `0:01`–`0:05`. Rather than discarding a great 8-second two-character performance, we ran a turn-by-turn Gemini Omni video edit via `previous_interaction_id` (~$0.56 at 720p) to remove the forehead marking in-place and losslessly muxed `v024`'s original dialogue audio onto take **`v025`**:
+
+| Take `v024` — Before (Hallucinated Entrance Tilak) | Take `v025` — After Omni Video Edit *(Approved Active Take)* |
+| :---: | :---: |
+| [![sh011 Take v024 (Before Edit)](./assets/video/comparisons/sh011_v024_before_edit_poster.webp)](./assets/video/comparisons/sh011_v024_before_edit.mp4) | [![sh011 Take v025 (After Omni Edit)](./assets/video/comparisons/sh011_v025_omni_edit_poster.webp)](./assets/video/comparisons/sh011_v025_omni_edit.mp4) |
+| Guru Drona enters from off-screen left at `0:01` with a hallucinated forehead tilak, then turns into side profile by `last_frame`. ([Watch `v024` MP4](./assets/video/comparisons/sh011_v024_before_edit.mp4)) | Turn-by-turn Gemini Omni video edit cleanly removes the forehead marking while preserving exact acting, push-in, and lossless `v024` audio. ([Watch `v025` MP4](./assets/video/comparisons/sh011_v025_omni_edit.mp4)) |
+
 ## High-Level Architecture
 ```text
 manifest.json                 Single source of truth (prompts, voice locks, takes, frame refs)

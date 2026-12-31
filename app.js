@@ -275,12 +275,11 @@
     }
   }
 
-  function renderModelComparison(data) {
-    const panel = document.getElementById("model-compare-panel");
-    const grid = document.getElementById("model-compare-grid");
-    const titleEl = document.getElementById("model-compare-title");
-    const capEl = document.getElementById("model-compare-caption");
-    const mc = data.model_comparison;
+  function renderComparisonBlock(mc, ids) {
+    const panel = document.getElementById(ids.panel);
+    const grid = document.getElementById(ids.grid);
+    const titleEl = document.getElementById(ids.title);
+    const capEl = document.getElementById(ids.caption);
 
     if (!panel || !grid) return;
     if (!mc || !Array.isArray(mc.items) || mc.items.length === 0) {
@@ -337,6 +336,21 @@
 
       grid.appendChild(card);
     }
+  }
+
+  function renderModelComparison(data) {
+    renderComparisonBlock(data.model_comparison, {
+      panel: "model-compare-panel",
+      grid: "model-compare-grid",
+      title: "model-compare-title",
+      caption: "model-compare-caption",
+    });
+    renderComparisonBlock(data.video_edit_comparison, {
+      panel: "video-edit-compare-panel",
+      grid: "video-edit-compare-grid",
+      title: "video-edit-compare-title",
+      caption: "video-edit-compare-caption",
+    });
   }
 
   function renderPipeline(data) {
