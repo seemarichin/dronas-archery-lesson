@@ -161,11 +161,12 @@
 
     const stage = document.getElementById("video-stage");
     stage.innerHTML = "";
+    const vTag = data.generated_at ? `?v=${encodeURIComponent(data.generated_at)}` : "";
     if (fv.included && fv.path) {
       const video = document.createElement("video");
       video.className = "hero-video";
-      video.src = `./${fv.path}`;
-      if (fv.poster) video.poster = `./${fv.poster}`;
+      video.src = `./${fv.path}${vTag}`;
+      if (fv.poster) video.poster = `./${fv.poster}${vTag}`;
       video.controls = true;
       video.playsInline = true;
       video.preload = "metadata";

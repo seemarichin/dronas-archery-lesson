@@ -5,7 +5,7 @@ window.__PORTFOLIO_DATA__ = {
   "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
   "repo_url": "https://github.com/seemarichin/dronas-archery-lesson",
   "global_prompt_suffix": "All characters have completely smooth, plain, bare, unmarked foreheads with clear skin.",
-  "generated_at": "2026-12-31T00:11:11.187364+00:00",
+  "generated_at": "2026-12-31T00:16:44.705893+00:00",
   "stats": {
     "shot_count": 22,
     "active_takes": 22,
