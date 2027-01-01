@@ -312,15 +312,24 @@
       );
       card.appendChild(head);
 
-      const video = document.createElement("video");
-      video.className = "compare-video";
-      video.src = `./${item.path}`;
-      if (item.poster) video.poster = `./${item.poster}`;
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = "metadata";
-      video.autoplay = false;
-      card.appendChild(video);
+      if (item.media_type === "gif" || (item.path && item.path.toLowerCase().endsWith(".gif"))) {
+        const gifImg = document.createElement("img");
+        gifImg.className = "compare-gif";
+        gifImg.src = `./${item.path}`;
+        gifImg.alt = `${item.shot_id} ${item.model_label}`;
+        gifImg.loading = "lazy";
+        card.appendChild(gifImg);
+      } else {
+        const video = document.createElement("video");
+        video.className = "compare-video";
+        video.src = `./${item.path}`;
+        if (item.poster) video.poster = `./${item.poster}`;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.autoplay = false;
+        card.appendChild(video);
+      }
 
       if (item.poster) {
         const pImg = document.createElement("img");
@@ -351,6 +360,45 @@
       title: "video-edit-compare-title",
       caption: "video-edit-compare-caption",
     });
+    renderComparisonBlock(data.biomechanics_workflow, {
+      panel: "biomechanics-compare-panel",
+      grid: "biomechanics-compare-grid",
+      title: "biomechanics-compare-title",
+      caption: "biomechanics-compare-caption",
+    });
+
+    const promptPanel = document.getElementById("biomechanics-prompt-panel");
+    const bw = data.biomechanics_workflow;
+    if (promptPanel) {
+      promptPanel.innerHTML = "";
+      if (bw && Array.isArray(bw.items) && bw.items.length > 0) {
+        if (Array.isArray(bw.beats) && bw.beats.length > 0) {
+          const beatsGrid = el("div", "biomech-beats-grid");
+          for (const beat of bw.beats) {
+            const bCard = el("article", "biomech-beat-card");
+            bCard.appendChild(el("span", "biomech-beat-step", beat.step));
+            if (beat.title) bCard.appendChild(el("h4", "biomech-beat-title", beat.title));
+            if (beat.observation) bCard.appendChild(el("p", "biomech-beat-obs", beat.observation));
+            if (beat.prompt_clause) bCard.appendChild(el("p", "biomech-beat-clause", beat.prompt_clause));
+            beatsGrid.appendChild(bCard);
+          }
+          promptPanel.appendChild(beatsGrid);
+        }
+        if (bw.prompt) {
+          const fullBox = el("div", "biomech-full-prompt");
+          const fullHead = el("div", "biomech-full-prompt-head");
+          fullHead.appendChild(
+            el("span", "subsection-eyebrow", "TRANSLATED SHOT PROMPT · SH019 (pipeline/manifest.json)")
+          );
+          fullHead.appendChild(
+            el("span", "mono-muted", "Pinned: sh017_start.jpeg → sh019_end.png · 4s · 720p")
+          );
+          fullBox.appendChild(fullHead);
+          fullBox.appendChild(el("p", "biomech-full-prompt-text", bw.prompt));
+          promptPanel.appendChild(fullBox);
+        }
+      }
+    }
   }
 
   function renderPipeline(data) {
@@ -485,6 +533,19 @@
         body.appendChild(pair);
       }
 
+      if (shot.reference_gif) {
+        const refBlock = el("div", "lightbox-ref-block");
+        refBlock.appendChild(
+          el("span", "detail-label", "Live-Action Biomechanics Reference (Motion Timing Study)")
+        );
+        const refImg = document.createElement("img");
+        refImg.className = "lightbox-ref-gif";
+        refImg.src = `./${shot.reference_gif}`;
+        refImg.alt = `${shot.shot_id} live-action motion reference`;
+        refBlock.appendChild(refImg);
+        body.appendChild(refBlock);
+      }
+
       const meta = el("div", "lightbox-meta");
       if (shot.dialogue) {
         const dlg = el("p", "shot-dialogue");
@@ -550,6 +611,9 @@
       const tags = el("div", "shot-tags");
       if (shot.timecode) tags.appendChild(el("span", "tag", shot.timecode));
       if (shot.duration_sec) tags.appendChild(el("span", "tag", `${shot.duration_sec}s`));
+      if (shot.reference_gif) {
+        tags.appendChild(el("span", "tag tag-ref", "Ref Study"));
+      }
       if (shot.active_take && shot.active_take.take) {
         tags.appendChild(el("span", "tag tag-take", `Take ${shot.active_take.take}`));
       }

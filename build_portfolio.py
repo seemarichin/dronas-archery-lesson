@@ -799,6 +799,140 @@ def build_portfolio_data(
         "items": video_edit_items,
     }
 
+    # 3e. Biomechanics-Driven Motion Prompting (sh019: Live-Action Archery Reference GIF -> Prompt -> Take v011)
+    sh019_shot = next((s for s in shots_out if s["shot_id"] == "sh019"), None)
+    biomechanics_items: list[dict[str, Any]] = []
+
+    archer_gif_src = refs_dir / "shots" / "archer_ref.gif"
+    if archer_gif_src.exists() and archer_gif_src.is_file():
+        comp_dir.mkdir(parents=True, exist_ok=True)
+        gif_dest = comp_dir / "sh019_archer_ref.gif"
+        if (
+            not gif_dest.exists()
+            or gif_dest.stat().st_size == 0
+            or gif_dest.stat().st_mtime < archer_gif_src.stat().st_mtime
+        ):
+            shutil.copy2(archer_gif_src, gif_dest)
+        gif_probed = probe_video_metadata(gif_dest)
+        gif_mb = round(gif_dest.stat().st_size / (1024 * 1024), 2)
+        gif_poster_dest = comp_dir / "sh019_archer_ref_poster.webp"
+        gif_poster_rel = (
+            gif_poster_dest.relative_to(dist_dir).as_posix()
+            if extract_video_poster(gif_dest, gif_poster_dest, timestamp_sec=1.2)
+            else None
+        )
+        gif_rel = gif_dest.relative_to(dist_dir).as_posix()
+        if sh019_shot is not None:
+            sh019_shot["reference_gif"] = gif_rel
+        biomechanics_items.append(
+            {
+                "shot_id": "sh019",
+                "take": "ref",
+                "media_type": "gif",
+                "model_label": "Live-Action Archery Reference",
+                "status_badge": "LIVE-ACTION REF · BIOMECHANICS STUDY",
+                "is_active": False,
+                "path": gif_rel,
+                "poster": gif_poster_rel,
+                "size_mb": gif_mb,
+                "duration_sec": gif_probed.get("duration_sec"),
+                "resolution": gif_probed.get("resolution") or "426x240",
+                "notes": (
+                    "High-speed recurve archery reference studied to isolate physical release mechanics: unbroken aiming "
+                    "squint at full-draw anchor, crisp finger snap, straight-back jawline follow-through, and the bowstring "
+                    "shockwave whipping loose hair strands."
+                ),
+            }
+        )
+
+    sh019_take_src = outputs_dir / "sh019" / "video" / "takes" / "sh019_omni_v011.mp4"
+    if not sh019_take_src.exists():
+        sh019_take_src = outputs_dir / "sh019" / "video" / "sh019_omni.mp4"
+    if sh019_take_src.exists() and sh019_take_src.is_file():
+        sh019_probed = probe_video_metadata(sh019_take_src)
+        sh019_dest = comp_dir / "sh019_v011_omni.mp4"
+        ok_sh019, sh019_mb, _ = prepare_web_video(sh019_take_src, sh019_dest, max_video_mb=max_video_mb)
+        if ok_sh019:
+            sh019_poster_dest = comp_dir / "sh019_v011_omni_poster.webp"
+            sh019_poster_rel = (
+                sh019_poster_dest.relative_to(dist_dir).as_posix()
+                if extract_video_poster(sh019_dest, sh019_poster_dest, timestamp_sec=1.5)
+                else None
+            )
+            biomechanics_items.append(
+                {
+                    "shot_id": "sh019",
+                    "take": "v011",
+                    "media_type": "video",
+                    "model_label": "Gemini Omni 1.2 Flash (Approved Take)",
+                    "status_badge": "TAKE v011 · OMNI · ACTIVE",
+                    "is_active": True,
+                    "path": sh019_dest.relative_to(dist_dir).as_posix(),
+                    "poster": sh019_poster_rel,
+                    "size_mb": sh019_mb,
+                    "duration_sec": sh019_probed.get("duration_sec"),
+                    "resolution": sh019_probed.get("resolution") or "1280x720",
+                    "notes": (
+                        "Pinned between sh017_start.jpeg and sh019_end.png, Omni executes the dead-still aiming squint, "
+                        "crisp finger snap, straight-back jawline recoil, delayed post-release eye-open, and temple/neck "
+                        "hair ripple in a single pass with native bowstring twang foley."
+                    ),
+                }
+            )
+
+    biomechanics_workflow: dict[str, Any] = {
+        "shot_id": "sh019",
+        "title": "Biomechanics-Driven Motion Prompting: Live-Action Archery Reference (sh019)",
+        "caption": (
+            "To avoid generic AI motion on Arjuna's arrow release (sh019), I studied live-action archery reference "
+            "footage to break down the physical timing—full-draw hold, crisp finger release, jawline recoil, and the "
+            "bowstring shockwave rippling through the hair strands—and translated those beats directly into the shot prompt."
+        ),
+        "prompt": sh019_shot["prompt"] if sh019_shot else "",
+        "beats": [
+            {
+                "step": "01 · FULL-DRAW HOLD",
+                "title": "Anchor & Unbroken Squint",
+                "observation": "Dead-still concentration at anchor with narrowed aiming squint and subtle back-tension.",
+                "prompt_clause": (
+                    "“Arjuna holds his full draw in dead-still concentration for several quiet heartbeats—his eyelids "
+                    "narrowed into focused aiming squint… He maintains this exact tight squint unbroken all the way "
+                    "through the hold and up to the instant of release.”"
+                ),
+            },
+            {
+                "step": "02 · CRISP FINGER RELEASE",
+                "title": "Finger Snap & Locked Bow Arm",
+                "observation": "Drawing fingers snap open cleanly while the bow arm and head stay frozen on target.",
+                "prompt_clause": (
+                    "“With a sudden, crisp release, his drawing fingers snap open cleanly; the bowstring snaps forward "
+                    "with a brief vibration… while his left arm and wooden bow hold completely rock-steady and his head "
+                    "remains frozen on the target without flinching.”"
+                ),
+            },
+            {
+                "step": "03 · JAWLINE RECOIL",
+                "title": "Follow-Through & Delayed Eye-Open",
+                "observation": "Drawing hand tracks straight back along the jaw; squinted eyes relax only after the arrow clears.",
+                "prompt_clause": (
+                    "“His right drawing hand recoils naturally straight back along his jawline into a clean follow-through… "
+                    "Only after the arrow has left the bow do his squinted eyelids and tense brow open as he watches the shot fly.”"
+                ),
+            },
+            {
+                "step": "04 · HAIR SHOCKWAVE",
+                "title": "Secondary Bowstring Impulse",
+                "observation": "String snap kicks temple strands forward and sends a dynamic follow-through wave behind the ear.",
+                "prompt_clause": (
+                    "“At the exact moment of release, the shockwave of the bowstring whips his hair visibly: the hair strands "
+                    "at his temples and along his forehead kick forward… while the loose dark locks behind his ears and neck "
+                    "bounce and sway with a clear, dynamic follow-through ripple before settling.”"
+                ),
+            },
+        ],
+        "items": biomechanics_items,
+    }
+
     test_func_count = count_pytest_functions(TESTS_DIR)
 
     pipeline_architecture = [
@@ -886,6 +1020,7 @@ def build_portfolio_data(
         "studio_demo_video": studio_demo_video,
         "model_comparison": model_comparison,
         "video_edit_comparison": video_edit_comparison,
+        "biomechanics_workflow": biomechanics_workflow,
         "pipeline_architecture": pipeline_architecture,
         "style_exploration": style_exploration,
         "turnarounds": turnarounds,
@@ -1110,6 +1245,19 @@ INDEX_HTML = """<!doctype html>
             <p class="section-caption" id="video-edit-compare-caption"></p>
           </div>
           <div class="model-compare-grid" id="video-edit-compare-grid"></div>
+        </div>
+
+        <!-- Biomechanics-Driven Motion Prompting: sh019 Live-Action Archery Reference -> Prompt -> Take v011 -->
+        <div class="eng-subsection model-compare-panel" id="biomechanics-compare-panel">
+          <div class="subsection-head">
+            <span class="subsection-eyebrow">BIOMECHANICS-DRIVEN MOTION PROMPTING · REFERENCE-TO-PROMPT WORKFLOW</span>
+            <h3 class="subsection-title" id="biomechanics-compare-title">
+              Biomechanics-Driven Motion Prompting: Live-Action Archery Reference (sh019)
+            </h3>
+            <p class="section-caption" id="biomechanics-compare-caption"></p>
+          </div>
+          <div class="model-compare-grid" id="biomechanics-compare-grid"></div>
+          <div class="biomech-prompt-panel" id="biomechanics-prompt-panel"></div>
         </div>
 
         <!-- Production Engineering Takeaways (4-Card Grid) -->
@@ -1689,8 +1837,119 @@ body {
   background: #06070a;
 }
 
+.compare-gif {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #06070a;
+}
+
 .compare-print-img {
   display: none;
+}
+
+/* Biomechanics Reference-to-Prompt Breakdown (sh019) */
+.biomech-prompt-panel {
+  margin-top: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.biomech-beats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.biomech-beat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.biomech-beat-step {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+.biomech-beat-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.biomech-beat-obs {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.biomech-beat-clause {
+  margin: 2px 0 0;
+  padding: 7px 9px;
+  border-left: 2px solid rgba(212, 163, 81, 0.65);
+  border-radius: 0 6px 6px 0;
+  background: rgba(212, 163, 81, 0.06);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #d7deee;
+}
+
+.biomech-full-prompt {
+  padding: 13px 15px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(212, 163, 81, 0.32);
+  background: linear-gradient(180deg, rgba(25, 29, 40, 0.92), rgba(18, 21, 29, 0.96));
+}
+
+.biomech-full-prompt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.biomech-full-prompt-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.tag-ref {
+  border-color: rgba(212, 163, 81, 0.45);
+  background: rgba(212, 163, 81, 0.12);
+  color: var(--gold-soft);
+}
+
+.lightbox-ref-block {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 163, 81, 0.35);
+  background: rgba(21, 24, 33, 0.9);
+}
+
+.lightbox-ref-gif {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #06070a;
+  margin-top: 6px;
 }
 
 .compare-notes {
@@ -2435,6 +2694,7 @@ body {
 @media (max-width: 1100px) {
   .pipeline-grid,
   .takeaways-grid,
+  .biomech-beats-grid,
   .turnaround-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2469,6 +2729,7 @@ body {
 @media (max-width: 560px) {
   .pipeline-grid,
   .takeaways-grid,
+  .biomech-beats-grid,
   .turnaround-grid {
     grid-template-columns: 1fr;
   }
@@ -2546,7 +2807,8 @@ body {
   /* Replace interactive video player with a clean cover poster + cut specs */
   .video-stage,
   .studio-demo-stage,
-  .compare-video {
+  .compare-video,
+  .compare-gif {
     display: none !important;
   }
 
@@ -2630,6 +2892,8 @@ body {
   .arch-node,
   .pipeline-card,
   .takeaway-card,
+  .biomech-beat-card,
+  .biomech-full-prompt,
   .roadmap-panel,
   .style-card,
   .turnaround-card,
@@ -2639,6 +2903,30 @@ body {
     box-shadow: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+
+  .biomech-beats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .biomech-beat-title {
+    color: #11131a !important;
+  }
+
+  .biomech-beat-step {
+    color: #9a6b1d !important;
+  }
+
+  .biomech-beat-obs,
+  .biomech-full-prompt-text {
+    color: #364056 !important;
+  }
+
+  .biomech-beat-clause {
+    background: #fdf9f0 !important;
+    color: #14171f !important;
+    border-left-color: #b8842e !important;
   }
 
   .arch-node-title,
@@ -3085,15 +3373,24 @@ APP_JS = r"""(function () {
       );
       card.appendChild(head);
 
-      const video = document.createElement("video");
-      video.className = "compare-video";
-      video.src = `./${item.path}`;
-      if (item.poster) video.poster = `./${item.poster}`;
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = "metadata";
-      video.autoplay = false;
-      card.appendChild(video);
+      if (item.media_type === "gif" || (item.path && item.path.toLowerCase().endsWith(".gif"))) {
+        const gifImg = document.createElement("img");
+        gifImg.className = "compare-gif";
+        gifImg.src = `./${item.path}`;
+        gifImg.alt = `${item.shot_id} ${item.model_label}`;
+        gifImg.loading = "lazy";
+        card.appendChild(gifImg);
+      } else {
+        const video = document.createElement("video");
+        video.className = "compare-video";
+        video.src = `./${item.path}`;
+        if (item.poster) video.poster = `./${item.poster}`;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.autoplay = false;
+        card.appendChild(video);
+      }
 
       if (item.poster) {
         const pImg = document.createElement("img");
@@ -3124,6 +3421,45 @@ APP_JS = r"""(function () {
       title: "video-edit-compare-title",
       caption: "video-edit-compare-caption",
     });
+    renderComparisonBlock(data.biomechanics_workflow, {
+      panel: "biomechanics-compare-panel",
+      grid: "biomechanics-compare-grid",
+      title: "biomechanics-compare-title",
+      caption: "biomechanics-compare-caption",
+    });
+
+    const promptPanel = document.getElementById("biomechanics-prompt-panel");
+    const bw = data.biomechanics_workflow;
+    if (promptPanel) {
+      promptPanel.innerHTML = "";
+      if (bw && Array.isArray(bw.items) && bw.items.length > 0) {
+        if (Array.isArray(bw.beats) && bw.beats.length > 0) {
+          const beatsGrid = el("div", "biomech-beats-grid");
+          for (const beat of bw.beats) {
+            const bCard = el("article", "biomech-beat-card");
+            bCard.appendChild(el("span", "biomech-beat-step", beat.step));
+            if (beat.title) bCard.appendChild(el("h4", "biomech-beat-title", beat.title));
+            if (beat.observation) bCard.appendChild(el("p", "biomech-beat-obs", beat.observation));
+            if (beat.prompt_clause) bCard.appendChild(el("p", "biomech-beat-clause", beat.prompt_clause));
+            beatsGrid.appendChild(bCard);
+          }
+          promptPanel.appendChild(beatsGrid);
+        }
+        if (bw.prompt) {
+          const fullBox = el("div", "biomech-full-prompt");
+          const fullHead = el("div", "biomech-full-prompt-head");
+          fullHead.appendChild(
+            el("span", "subsection-eyebrow", "TRANSLATED SHOT PROMPT · SH019 (pipeline/manifest.json)")
+          );
+          fullHead.appendChild(
+            el("span", "mono-muted", "Pinned: sh017_start.jpeg → sh019_end.png · 4s · 720p")
+          );
+          fullBox.appendChild(fullHead);
+          fullBox.appendChild(el("p", "biomech-full-prompt-text", bw.prompt));
+          promptPanel.appendChild(fullBox);
+        }
+      }
+    }
   }
 
   function renderPipeline(data) {
@@ -3258,6 +3594,19 @@ APP_JS = r"""(function () {
         body.appendChild(pair);
       }
 
+      if (shot.reference_gif) {
+        const refBlock = el("div", "lightbox-ref-block");
+        refBlock.appendChild(
+          el("span", "detail-label", "Live-Action Biomechanics Reference (Motion Timing Study)")
+        );
+        const refImg = document.createElement("img");
+        refImg.className = "lightbox-ref-gif";
+        refImg.src = `./${shot.reference_gif}`;
+        refImg.alt = `${shot.shot_id} live-action motion reference`;
+        refBlock.appendChild(refImg);
+        body.appendChild(refBlock);
+      }
+
       const meta = el("div", "lightbox-meta");
       if (shot.dialogue) {
         const dlg = el("p", "shot-dialogue");
@@ -3323,6 +3672,9 @@ APP_JS = r"""(function () {
       const tags = el("div", "shot-tags");
       if (shot.timecode) tags.appendChild(el("span", "tag", shot.timecode));
       if (shot.duration_sec) tags.appendChild(el("span", "tag", `${shot.duration_sec}s`));
+      if (shot.reference_gif) {
+        tags.appendChild(el("span", "tag tag-ref", "Ref Study"));
+      }
       if (shot.active_take && shot.active_take.take) {
         tags.appendChild(el("span", "tag tag-take", `Take ${shot.active_take.take}`));
       }

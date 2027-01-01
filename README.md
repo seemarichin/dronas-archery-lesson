@@ -35,6 +35,20 @@ While models like **Seedance** (or Veo / Kling) offer stronger raw motion comple
 | [![sh011 Take v024 (Before Edit)](./assets/video/comparisons/sh011_v024_before_edit_poster.webp)](./assets/video/comparisons/sh011_v024_before_edit.mp4) | [![sh011 Take v025 (After Omni Edit)](./assets/video/comparisons/sh011_v025_omni_edit_poster.webp)](./assets/video/comparisons/sh011_v025_omni_edit.mp4) |
 | Guru Drona enters from off-screen left at `0:01` with a hallucinated forehead tilak, then turns into side profile by `last_frame`. ([Watch `v024` MP4](./assets/video/comparisons/sh011_v024_before_edit.mp4)) | Turn-by-turn Gemini Omni video edit cleanly removes the forehead marking while preserving exact acting, push-in, and lossless `v024` audio. ([Watch `v025` MP4](./assets/video/comparisons/sh011_v025_omni_edit.mp4)) |
 
+* **Biomechanics-Driven Motion Prompting from Live-Action Reference (`sh019` — Reference GIF vs. Take `v011`):** To avoid generic AI motion on Arjuna's arrow release (`sh019`), I studied live-action archery reference footage to break down the physical timing—full-draw hold, crisp finger release, jawline recoil, and the bowstring shockwave rippling through the hair strands—and translated those beats directly into the shot prompt:
+
+| Live-Action Archery Reference *(Motion Timing Study)* | Take `v011` — Gemini Omni 1.2 Flash *(Approved Active Take)* |
+| :---: | :---: |
+| ![sh019 Live-Action Archery Reference GIF](./assets/video/comparisons/sh019_archer_ref.gif) | [![sh019 Take v011 (Gemini Omni)](./assets/video/comparisons/sh019_v011_omni_poster.webp)](./assets/video/comparisons/sh019_v011_omni.mp4) |
+| Isolates four physical release beats: unbroken aiming squint at anchor, crisp finger snap, straight-back jawline follow-through, and bowstring hair shockwave. | Pinned between `sh017_start.jpeg` and `sh019_end.png`, Omni executes the held squint, jawline recoil, delayed eye-open, and hair ripple with native bowstring twang foley. ([Watch `v011` MP4](./assets/video/comparisons/sh019_v011_omni.mp4)) |
+
+<details>
+<summary><strong>View translated <code>sh019</code> motion prompt (<code>pipeline/manifest.json</code>)</strong></summary>
+
+> *"Static locked-off tight medium close-up animating the exact scene from the starting image. No camera movement, no zoom, no pan. Arjuna holds his full draw in dead-still concentration for several quiet heartbeats—his eyelids narrowed into focused aiming squint locked sharply on the target off-frame to the upper right, brow slightly lowered and tense, jaw set, with only imperceptible breathing and subtle back-tension micro-expansion as the string rests near his cheek. He maintains this exact tight squint unbroken all the way through the hold and up to the instant of release. Then, with a sudden, crisp release, his drawing fingers snap open cleanly; the bowstring snaps forward with a brief vibration, launching the arrow swiftly off the upper right edge of the frame in a blur. His right drawing hand recoils naturally straight back along his jawline into a clean follow-through, while his left arm and wooden bow hold completely rock-steady and his head remains frozen on the target without flinching. Only after the arrow has left the bow do his squinted eyelids and tense brow open as he watches the shot fly. At the exact moment of release, the shockwave of the bowstring whips his hair visibly: the hair strands at his temples and along his forehead kick forward and flutter noticeably, while the loose dark locks behind his ears and neck bounce and sway with a clear, dynamic follow-through ripple before settling. Golden dust motes disturb slightly in the morning sunbeam. Soundscape: tense ambient stillness, a crisp taut bowstring twang, and a sharp arrow whoosh disappearing off-screen. Stylized 3D feature animation aesthetic, smooth volumetric shading, warm subsurface skin scattering, rich warm lighting, consistent character face."*
+
+</details>
+
 ## High-Level Architecture
 ```text
 manifest.json                 Single source of truth (prompts, voice locks, takes, frame refs)

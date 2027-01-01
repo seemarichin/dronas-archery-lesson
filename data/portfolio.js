@@ -5,7 +5,7 @@ window.__PORTFOLIO_DATA__ = {
   "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
   "repo_url": "https://github.com/seemarichin/dronas-archery-lesson",
   "global_prompt_suffix": "All characters have completely smooth, plain, bare, unmarked foreheads with clear skin.",
-  "generated_at": "2027-01-01T04:43:44.352081+00:00",
+  "generated_at": "2027-01-01T20:34:21.534592+00:00",
   "stats": {
     "shot_count": 20,
     "active_takes": 20,
@@ -104,6 +104,68 @@ window.__PORTFOLIO_DATA__ = {
         "duration_sec": 8.0,
         "resolution": "1280x720",
         "notes": "Turn-by-turn Gemini Omni video edit (via previous_interaction_id) cleanly removes Drona's forehead tilak across his entire entrance while preserving the exact two-character acting, camera push-in, and lossless v024 audio."
+      }
+    ]
+  },
+  "biomechanics_workflow": {
+    "shot_id": "sh019",
+    "title": "Biomechanics-Driven Motion Prompting: Live-Action Archery Reference (sh019)",
+    "caption": "To avoid generic AI motion on Arjuna's arrow release (sh019), I studied live-action archery reference footage to break down the physical timing—full-draw hold, crisp finger release, jawline recoil, and the bowstring shockwave rippling through the hair strands—and translated those beats directly into the shot prompt.",
+    "prompt": "Static locked-off tight medium close-up animating the exact scene from the starting image. No camera movement, no zoom, no pan. Arjuna holds his full draw in dead-still concentration for several quiet heartbeats—his eyelids narrowed into focused aiming squint locked sharply on the target off-frame to the upper right, brow slightly lowered and tense, jaw set, with only imperceptible breathing and subtle back-tension micro-expansion as the string rests near his cheek. He maintains this exact tight squint unbroken all the way through the hold and up to the instant of release. Then, with a sudden, crisp release, his drawing fingers snap open cleanly; the bowstring snaps forward with a brief vibration, launching the arrow swiftly off the upper right edge of the frame in a blur. His right drawing hand recoils naturally straight back along his jawline into a clean follow-through, while his left arm and wooden bow hold completely rock-steady and his head remains frozen on the target without flinching. Only after the arrow has left the bow do his squinted eyelids and tense brow open as he watches the shot fly. At the exact moment of release, the shockwave of the bowstring whips his hair visibly: the hair strands at his temples and along his forehead kick forward and flutter noticeably, while the loose dark locks behind his ears and neck bounce and sway with a clear, dynamic follow-through ripple before settling. Golden dust motes disturb slightly in the morning sunbeam. Soundscape: tense ambient stillness, a crisp taut bowstring twang, and a sharp arrow whoosh disappearing off-screen. Stylized 3D feature animation aesthetic, smooth volumetric shading, warm subsurface skin scattering, rich warm lighting, consistent character face.",
+    "beats": [
+      {
+        "step": "01 · FULL-DRAW HOLD",
+        "title": "Anchor & Unbroken Squint",
+        "observation": "Dead-still concentration at anchor with narrowed aiming squint and subtle back-tension.",
+        "prompt_clause": "“Arjuna holds his full draw in dead-still concentration for several quiet heartbeats—his eyelids narrowed into focused aiming squint… He maintains this exact tight squint unbroken all the way through the hold and up to the instant of release.”"
+      },
+      {
+        "step": "02 · CRISP FINGER RELEASE",
+        "title": "Finger Snap & Locked Bow Arm",
+        "observation": "Drawing fingers snap open cleanly while the bow arm and head stay frozen on target.",
+        "prompt_clause": "“With a sudden, crisp release, his drawing fingers snap open cleanly; the bowstring snaps forward with a brief vibration… while his left arm and wooden bow hold completely rock-steady and his head remains frozen on the target without flinching.”"
+      },
+      {
+        "step": "03 · JAWLINE RECOIL",
+        "title": "Follow-Through & Delayed Eye-Open",
+        "observation": "Drawing hand tracks straight back along the jaw; squinted eyes relax only after the arrow clears.",
+        "prompt_clause": "“His right drawing hand recoils naturally straight back along his jawline into a clean follow-through… Only after the arrow has left the bow do his squinted eyelids and tense brow open as he watches the shot fly.”"
+      },
+      {
+        "step": "04 · HAIR SHOCKWAVE",
+        "title": "Secondary Bowstring Impulse",
+        "observation": "String snap kicks temple strands forward and sends a dynamic follow-through wave behind the ear.",
+        "prompt_clause": "“At the exact moment of release, the shockwave of the bowstring whips his hair visibly: the hair strands at his temples and along his forehead kick forward… while the loose dark locks behind his ears and neck bounce and sway with a clear, dynamic follow-through ripple before settling.”"
+      }
+    ],
+    "items": [
+      {
+        "shot_id": "sh019",
+        "take": "ref",
+        "media_type": "gif",
+        "model_label": "Live-Action Archery Reference",
+        "status_badge": "LIVE-ACTION REF · BIOMECHANICS STUDY",
+        "is_active": false,
+        "path": "assets/video/comparisons/sh019_archer_ref.gif",
+        "poster": "assets/video/comparisons/sh019_archer_ref_poster.webp",
+        "size_mb": 2.75,
+        "duration_sec": 6.47,
+        "resolution": "426x240",
+        "notes": "High-speed recurve archery reference studied to isolate physical release mechanics: unbroken aiming squint at full-draw anchor, crisp finger snap, straight-back jawline follow-through, and the bowstring shockwave whipping loose hair strands."
+      },
+      {
+        "shot_id": "sh019",
+        "take": "v011",
+        "media_type": "video",
+        "model_label": "Gemini Omni 1.2 Flash (Approved Take)",
+        "status_badge": "TAKE v011 · OMNI · ACTIVE",
+        "is_active": true,
+        "path": "assets/video/comparisons/sh019_v011_omni.mp4",
+        "poster": "assets/video/comparisons/sh019_v011_omni_poster.webp",
+        "size_mb": 1.4,
+        "duration_sec": 4.03,
+        "resolution": "1280x720",
+        "notes": "Pinned between sh017_start.jpeg and sh019_end.png, Omni executes the dead-still aiming squint, crisp finger snap, straight-back jawline recoil, delayed post-release eye-open, and temple/neck hair ripple in a single pass with native bowstring twang foley."
       }
     ]
   },
@@ -809,7 +871,8 @@ window.__PORTFOLIO_DATA__ = {
         "resolution": "720p",
         "input_hash": "fff4617dde60",
         "generated_at": "2026-12-29T05:53:00.169729+00:00"
-      }
+      },
+      "reference_gif": "assets/video/comparisons/sh019_archer_ref.gif"
     },
     {
       "shot_id": "sh020",
