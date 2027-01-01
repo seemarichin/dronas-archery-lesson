@@ -799,7 +799,7 @@ def build_portfolio_data(
         "items": video_edit_items,
     }
 
-    # 3e. Biomechanics-Driven Motion Prompting (sh019: Live-Action Archery Reference GIF -> Prompt -> Take v011)
+    # 3e. Biomechanics-Driven Motion Prompting (sh019: Live-Action Archery Reference GIF -> Prompt -> Take v023)
     sh019_shot = next((s for s in shots_out if s["shot_id"] == "sh019"), None)
     biomechanics_items: list[dict[str, Any]] = []
 
@@ -838,22 +838,22 @@ def build_portfolio_data(
                 "duration_sec": gif_probed.get("duration_sec"),
                 "resolution": gif_probed.get("resolution") or "426x240",
                 "notes": (
-                    "High-speed recurve archery reference studied to isolate physical release mechanics: unbroken aiming "
-                    "squint at full-draw anchor, crisp finger snap, straight-back jawline follow-through, and the bowstring "
-                    "shockwave whipping loose hair strands."
+                    "Recurve archery reference studied to isolate the physical release mechanics: squinted anchor, "
+                    "crisp finger release, locked bow arm, straight-back jawline follow-through, and the face relaxing "
+                    "as the arrow clears."
                 ),
             }
         )
 
-    sh019_take_src = outputs_dir / "sh019" / "video" / "takes" / "sh019_omni_v011.mp4"
+    sh019_take_src = outputs_dir / "sh019" / "video" / "takes" / "sh019_omni_v023.mp4"
     if not sh019_take_src.exists():
         sh019_take_src = outputs_dir / "sh019" / "video" / "sh019_omni.mp4"
     if sh019_take_src.exists() and sh019_take_src.is_file():
         sh019_probed = probe_video_metadata(sh019_take_src)
-        sh019_dest = comp_dir / "sh019_v011_omni.mp4"
+        sh019_dest = comp_dir / "sh019_v023_omni.mp4"
         ok_sh019, sh019_mb, _ = prepare_web_video(sh019_take_src, sh019_dest, max_video_mb=max_video_mb)
         if ok_sh019:
-            sh019_poster_dest = comp_dir / "sh019_v011_omni_poster.webp"
+            sh019_poster_dest = comp_dir / "sh019_v023_omni_poster.webp"
             sh019_poster_rel = (
                 sh019_poster_dest.relative_to(dist_dir).as_posix()
                 if extract_video_poster(sh019_dest, sh019_poster_dest, timestamp_sec=1.5)
@@ -862,10 +862,10 @@ def build_portfolio_data(
             biomechanics_items.append(
                 {
                     "shot_id": "sh019",
-                    "take": "v011",
+                    "take": "v023",
                     "media_type": "video",
                     "model_label": "Gemini Omni 1.2 Flash (Approved Take)",
-                    "status_badge": "TAKE v011 · OMNI · ACTIVE",
+                    "status_badge": "TAKE v023 · OMNI · ACTIVE",
                     "is_active": True,
                     "path": sh019_dest.relative_to(dist_dir).as_posix(),
                     "poster": sh019_poster_rel,
@@ -873,9 +873,9 @@ def build_portfolio_data(
                     "duration_sec": sh019_probed.get("duration_sec"),
                     "resolution": sh019_probed.get("resolution") or "1280x720",
                     "notes": (
-                        "Pinned between sh017_start.jpeg and sh019_end.png, Omni executes the dead-still aiming squint, "
-                        "crisp finger snap, straight-back jawline recoil, delayed post-release eye-open, and temple/neck "
-                        "hair ripple in a single pass with native bowstring twang foley."
+                        "Pinned between sh019_start.png and sh019_end.png, Omni releases straight from the squinted anchor, "
+                        "recoils the drawing hand back along the jaw, relaxes the face as the arrow clears, and keeps the bow "
+                        "arm locked, with only a slight temple-hair flutter and native bowstring twang foley."
                     ),
                 }
             )
@@ -885,48 +885,50 @@ def build_portfolio_data(
         "title": "Biomechanics-Driven Motion Prompting: Live-Action Archery Reference (sh019)",
         "caption": (
             "To avoid generic AI motion on Arjuna's arrow release (sh019), I studied live-action archery reference "
-            "footage to break down the physical timing—full-draw hold, crisp finger release, jawline recoil, and the "
-            "bowstring shockwave rippling through the hair strands—and translated those beats directly into the shot prompt."
+            "footage to break down the physical timing—crisp finger release, locked bow arm, straight-back jawline "
+            "recoil, and the face relaxing as the arrow clears—and translated those beats directly into the shot prompt. "
+            "Take v023 tightens the match to the reference: an immediate release from the anchor and only a subtle "
+            "temple-hair flutter instead of an exaggerated hair ripple."
         ),
         "prompt": sh019_shot["prompt"] if sh019_shot else "",
         "beats": [
             {
-                "step": "01 · FULL-DRAW HOLD",
-                "title": "Anchor & Unbroken Squint",
-                "observation": "Dead-still concentration at anchor with narrowed aiming squint and subtle back-tension.",
+                "step": "01 · IMMEDIATE RELEASE",
+                "title": "Squinted Anchor & Finger Snap",
+                "observation": "Release fires straight from the locked, squinted anchor with no extra hold.",
                 "prompt_clause": (
-                    "“Arjuna holds his full draw in dead-still concentration for several quiet heartbeats—his eyelids "
-                    "narrowed into focused aiming squint… He maintains this exact tight squint unbroken all the way "
-                    "through the hold and up to the instant of release.”"
+                    "“Starting directly from his locked, squinted full-draw pose, Arjuna releases immediately: with a "
+                    "sudden, crisp motion, his drawing fingers snap open cleanly…”"
                 ),
             },
             {
-                "step": "02 · CRISP FINGER RELEASE",
-                "title": "Finger Snap & Locked Bow Arm",
-                "observation": "Drawing fingers snap open cleanly while the bow arm and head stay frozen on target.",
+                "step": "02 · LOCKED BOW ARM",
+                "title": "Clean Arrow Exit",
+                "observation": "Arrow clears the frame while the bow arm and head stay steady on target.",
                 "prompt_clause": (
-                    "“With a sudden, crisp release, his drawing fingers snap open cleanly; the bowstring snaps forward "
-                    "with a brief vibration… while his left arm and wooden bow hold completely rock-steady and his head "
-                    "remains frozen on the target without flinching.”"
+                    "“The bowstring snaps forward with a brief vibration, and the arrow fires straight off the upper-right "
+                    "edge of the frame at full speed… His left arm and empty wooden bow hold completely rock-steady and "
+                    "his head remains steady on the target.”"
                 ),
             },
             {
                 "step": "03 · JAWLINE RECOIL",
-                "title": "Follow-Through & Delayed Eye-Open",
-                "observation": "Drawing hand tracks straight back along the jaw; squinted eyes relax only after the arrow clears.",
+                "title": "Follow-Through & Face Release",
+                "observation": "Drawing hand tracks straight back along the jaw as the face relaxes into a calm gaze.",
                 "prompt_clause": (
-                    "“His right drawing hand recoils naturally straight back along his jawline into a clean follow-through… "
-                    "Only after the arrow has left the bow do his squinted eyelids and tense brow open as he watches the shot fly.”"
+                    "“As his right drawing hand recoils naturally straight back along his jawline into a clean follow-through, "
+                    "his entire face relaxes right away—his squinted eyes, tense brow, and set jaw smoothly softening into "
+                    "a calm, open, steady gaze watching the shot fly.”"
                 ),
             },
             {
-                "step": "04 · HAIR SHOCKWAVE",
-                "title": "Secondary Bowstring Impulse",
-                "observation": "String snap kicks temple strands forward and sends a dynamic follow-through wave behind the ear.",
+                "step": "04 · RESTRAINED HAIR",
+                "title": "Subtle String-Snap Flutter",
+                "observation": "Only fine temple strands react to the string snap; the rest of the hair stays still.",
                 "prompt_clause": (
-                    "“At the exact moment of release, the shockwave of the bowstring whips his hair visibly: the hair strands "
-                    "at his temples and along his forehead kick forward… while the loose dark locks behind his ears and neck "
-                    "bounce and sway with a clear, dynamic follow-through ripple before settling.”"
+                    "“At the moment of release, only the fine loose strands at his temples and forehead give a very slight, "
+                    "brief flutter from the string snap; his topknot and the dark hair behind his ears and neck remain "
+                    "almost completely still.”"
                 ),
             },
         ],
@@ -1247,7 +1249,7 @@ INDEX_HTML = """<!doctype html>
           <div class="model-compare-grid" id="video-edit-compare-grid"></div>
         </div>
 
-        <!-- Biomechanics-Driven Motion Prompting: sh019 Live-Action Archery Reference -> Prompt -> Take v011 -->
+        <!-- Biomechanics-Driven Motion Prompting: sh019 Live-Action Archery Reference -> Prompt -> Take v023 -->
         <div class="eng-subsection model-compare-panel" id="biomechanics-compare-panel">
           <div class="subsection-head">
             <span class="subsection-eyebrow">BIOMECHANICS-DRIVEN MOTION PROMPTING · REFERENCE-TO-PROMPT WORKFLOW</span>
@@ -3452,7 +3454,7 @@ APP_JS = r"""(function () {
             el("span", "subsection-eyebrow", "TRANSLATED SHOT PROMPT · SH019 (pipeline/manifest.json)")
           );
           fullHead.appendChild(
-            el("span", "mono-muted", "Pinned: sh017_start.jpeg → sh019_end.png · 4s · 720p")
+            el("span", "mono-muted", "Pinned: sh019_start.png → sh019_end.png · 4s · 720p")
           );
           fullBox.appendChild(fullHead);
           fullBox.appendChild(el("p", "biomech-full-prompt-text", bw.prompt));

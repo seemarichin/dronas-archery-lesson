@@ -391,7 +391,7 @@
             el("span", "subsection-eyebrow", "TRANSLATED SHOT PROMPT · SH019 (pipeline/manifest.json)")
           );
           fullHead.appendChild(
-            el("span", "mono-muted", "Pinned: sh017_start.jpeg → sh019_end.png · 4s · 720p")
+            el("span", "mono-muted", "Pinned: sh019_start.png → sh019_end.png · 4s · 720p")
           );
           fullBox.appendChild(fullHead);
           fullBox.appendChild(el("p", "biomech-full-prompt-text", bw.prompt));
