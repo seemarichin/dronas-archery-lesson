@@ -70,6 +70,9 @@ Take Versioning & Assembly    HTTP 206 byte-range streaming, atomic take promoti
 * **`pipeline/frame_upres.py` & `pipeline/comfy_worker.py`** — Lossless frame extraction, targeted cleanup/upscaling (Nano Banana Pro), and idempotent ComfyUI 4x UltraSharp 1080p video upscaling.
 * **`pipeline/assemble.py`** — FFmpeg master & review-reel assembler normalizing mixed-resolution takes to `1280x720` (`setsar=1`, `yuv420p`), EBU R128 `loudnorm`, and sample-accurate `0.12s` `xfade` + `acrossfade` transitions.
 
+## Pipeline Notes
+* **Prompt Hygiene:** Shorthand aesthetic anchors referencing well-known 3D feature animation styles were used during early look-dev prototyping, and were replaced with descriptive lighting and shading terms (`smooth volumetric shading`, `warm subsurface skin scattering`, golden-hour rim light) in the published portfolio manifest to keep the pipeline IP-neutral and production-ready.
+
 ## Production Lessons & What I'd Build Next
 * **Spatial Prompt Control:** Replaced vague camera verbs (*"zoom in"*, *"scale by 20%"*) with explicit framing rules (*"crop top and left side, maintain aspect ratio"*) for reliable start-to-end keyframe transitions.
 * **Timing Reactions Around Dialogue:** Added explicit hold clauses so listening characters hold their expression until a spoken line finishes instead of reacting early.

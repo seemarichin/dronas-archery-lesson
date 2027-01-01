@@ -1236,6 +1236,13 @@ INDEX_HTML = """<!doctype html>
         </div>
         <div class="shot-grid" id="shot-grid"></div>
       </section>
+
+      <!-- About / Dedication Note -->
+      <section class="dedication-section" aria-label="About and Dedication">
+        <p class="dedication-note">
+          Dedicated to my late father, who worked at Chandamama and brought home a new issue every Sunday—where I first fell in love with illustrated storytelling. Built as an exploration of how modern generative tools can carry those timeless stories forward.
+        </p>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -2302,6 +2309,31 @@ body {
   text-decoration: underline;
 }
 
+/* Dedication Note */
+.dedication-section {
+  margin: 28px auto 4px;
+  padding: 20px 16px 4px;
+  max-width: 640px;
+  text-align: center;
+}
+
+.dedication-section::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin: 0 auto 14px;
+  background: rgba(212, 163, 81, 0.32);
+}
+
+.dedication-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
 /* Footer */
 .site-footer {
   margin-top: 36px;
@@ -2726,6 +2758,10 @@ body {
     -webkit-line-clamp: unset !important;
     overflow: visible !important;
     font-size: 9pt !important;
+  }
+
+  .dedication-note {
+    color: #555e72 !important;
   }
 
   .site-footer {

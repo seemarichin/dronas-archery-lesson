@@ -1037,6 +1037,31 @@ body {
   text-decoration: underline;
 }
 
+/* Dedication Note */
+.dedication-section {
+  margin: 28px auto 4px;
+  padding: 20px 16px 4px;
+  max-width: 640px;
+  text-align: center;
+}
+
+.dedication-section::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin: 0 auto 14px;
+  background: rgba(212, 163, 81, 0.32);
+}
+
+.dedication-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
 /* Footer */
 .site-footer {
   margin-top: 36px;
@@ -1461,6 +1486,10 @@ body {
     -webkit-line-clamp: unset !important;
     overflow: visible !important;
     font-size: 9pt !important;
+  }
+
+  .dedication-note {
+    color: #555e72 !important;
   }
 
   .site-footer {
