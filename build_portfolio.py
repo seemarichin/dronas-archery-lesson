@@ -856,7 +856,7 @@ def build_portfolio_data(
             sh019_poster_dest = comp_dir / "sh019_v023_omni_poster.webp"
             sh019_poster_rel = (
                 sh019_poster_dest.relative_to(dist_dir).as_posix()
-                if extract_video_poster(sh019_dest, sh019_poster_dest, timestamp_sec=1.5)
+                if extract_video_poster(sh019_dest, sh019_poster_dest, timestamp_sec=0.0)
                 else None
             )
             biomechanics_items.append(
