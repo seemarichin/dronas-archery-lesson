@@ -39,7 +39,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = fu.ROOT
 OUTPUTS_DIR = fu.OUTPUTS_DIR
-MANIFEST_PATH = PIPELINE_DIR / "manifest.json"
+MANIFEST_PATH = fu.DEFAULT_MANIFEST_PATH
 REFS_CHAR_DIR = ROOT / "refs" / "characters"
 REFS_SHOTS_DIR = fu.REFS_SHOTS_DIR
 
@@ -62,7 +62,7 @@ def load_manifest() -> dict:
     if not MANIFEST_PATH.exists():
         return {}
     try:
-        return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        return fu.load_effective_manifest(MANIFEST_PATH)
     except (OSError, json.JSONDecodeError):
         return {}
 
@@ -415,13 +415,28 @@ def approve_and_set_start_frame(pending_state: dict | None, current_to_shot: str
     manifest_updated = False
     manifest_note = ""
     if MANIFEST_PATH.exists():
-        manifest_updated = fu.update_manifest_first_frame(MANIFEST_PATH, target_id, final_rel)
-        if manifest_updated:
-            manifest_note = f"Updated `{target_id}.video.first_frame` -> `{final_rel}` in `pipeline/manifest.json`."
-        else:
+        try:
+            version = fu.save_frame_version(
+                manifest_path=MANIFEST_PATH,
+                shot_id=target_id,
+                slot="first_frame",
+                src=final_png,
+                source={
+                    "type": "frame_upres_ui",
+                    "from_shot": pending_state.get("from_shot"),
+                    "extract_time": pending_state.get("extract_time"),
+                },
+            )
+            manifest_updated = bool(version.get("manifest_updated"))
+            final_rel = version["path"]
             manifest_note = (
-                f"Note: `{target_id}` was not found in `pipeline/manifest.json`, "
-                f"so manifest was not modified (image & sidecar were still saved)."
+                f"Saved as `{target_id}` start-frame {version['version']} and set "
+                f"`{target_id}.video.first_frame` -> `{final_rel}`."
+            )
+        except KeyError:
+            manifest_note = (
+                f"Note: `{target_id}` was not found in the manifest, "
+                f"so it was not modified (image & sidecar were still saved)."
             )
     else:
         manifest_note = f"Note: `{MANIFEST_PATH}` not found; manifest was not modified."

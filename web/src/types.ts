@@ -99,6 +99,15 @@ export interface DryRunResult {
   stderr: string;
 }
 
+export type TakeKind = "omni" | "edit" | "external";
+
+export interface TakeFrameSnapshot {
+  path: string;
+  exists: boolean;
+  sha256?: string | null;
+  changed_since_render?: boolean | null;
+}
+
 export interface ShotTakeInfo {
   take: string;
   video_url: string;
@@ -109,6 +118,16 @@ export interface ShotTakeInfo {
   estimated_cost_usd?: number | null;
   input_hash?: string | null;
   prompt?: string | null;
+  prompt_matches_current?: boolean | null;
+  kind?: TakeKind;
+  model?: string | null;
+  prompt_source?: string | null;
+  external_prompt?: string | null;
+  edit_prompt?: string | null;
+  parent_take?: string | null;
+  interaction_id?: string | null;
+  first_frame?: TakeFrameSnapshot | null;
+  last_frame?: TakeFrameSnapshot | null;
   is_active: boolean;
   approved?: boolean;
   approved_at?: string | null;
@@ -120,6 +139,7 @@ export interface ShotTakeInfo {
 export interface ShotTakesResponse {
   shot_id: string;
   active_take?: string | null;
+  current_prompt?: string | null;
   is_upscaled?: boolean;
   upscaled_path?: string | null;
   latest_video_url: string | null;
@@ -205,5 +225,71 @@ export interface SaveKeyframeResult {
   path: string;
   media_url: string;
   manifest_updated: boolean;
+  version?: string;
+  created?: boolean;
+  owner_shot?: string;
+  owner_slot?: KeyframeSlot;
+  updated_slots?: string[];
   shot?: Shot;
+  updated_shots?: Shot[];
+}
+
+export interface FrameVersionSource {
+  type?: string;
+  take?: string | null;
+  take_path?: string | null;
+  timestamp_sec?: number | null;
+  frame_index?: number | null;
+  prompt?: string | null;
+  model?: string | null;
+  original_path?: string | null;
+  [key: string]: unknown;
+}
+
+export interface FrameVersionInfo {
+  version: string;
+  path: string;
+  sha256?: string;
+  created_at?: string | null;
+  note?: string | null;
+  dimensions?: number[] | null;
+  parent_version?: string | null;
+  source?: FrameVersionSource | null;
+  is_current: boolean;
+  used_by_takes: string[];
+}
+
+export interface FrameSlotHistory {
+  current_path: string | null;
+  in_store: boolean;
+  link: string | null;
+  owner: string;
+  mirrored_by: string[];
+  versions: FrameVersionInfo[];
+}
+
+export interface ShotFramesResponse {
+  shot_id: string;
+  first_frame: FrameSlotHistory;
+  last_frame: FrameSlotHistory;
+}
+
+export interface SelectFrameVersionResult extends FrameVersionInfo {
+  updated_slots: string[];
+  shot: Shot;
+  updated_shots: Shot[];
+}
+
+export interface EpisodeSummary {
+  id: string;
+  number?: number | null;
+  title: string;
+  shot_count: number;
+}
+
+export interface EpisodesResponse {
+  active: string | null;
+  legacy: boolean;
+  series_title?: string | null;
+  episodes: EpisodeSummary[];
 }

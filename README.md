@@ -1,6 +1,6 @@
 # Drona's Archery Lesson — AI Animation Pipeline (`Shot Pipeline Studio`)
 
-A lightweight, manifest-driven pipeline and review tool built to produce *Drona's Archery Lesson* (`The Eye of the Bird`), a 2-minute stylized 3D animated short (22 sequenced shots) using generative video and image models.
+A lightweight, manifest-driven pipeline and review tool built to produce *Drona's Archery Lesson* (`The Eye of the Bird`), a 2-minute stylized 3D animated short (20 sequenced shots) using generative video and image models.
 
 Instead of manually managing dozens of disconnected prompts and downloads in browser tabs, this tool treats each shot as a structured asset with versioned takes, locked voice directions, and explicit start/end frame continuity.
 
@@ -11,17 +11,17 @@ Instead of manually managing dozens of disconnected prompts and downloads in bro
 ## Why I Built It
 Generative video models are great for individual shots, but multi-shot storytelling breaks down quickly around **continuity, repeatability, and iteration speed**. I built this pipeline to solve four practical production problems:
 * **Continuity:** Keeping character designs, eye-lines, and staging consistent across cuts by locking first/last frames directly from approved takes.
-* **Determinism & State:** Keeping prompts, voice directions, and active take pointers in a single `manifest.json` file rather than scattered across spreadsheets or chat threads.
+* **Determinism & State:** Keeping prompts, voice directions, and active take pointers in one `manifest.json` per episode rather than scattered across spreadsheets or chat threads.
 * **Artist Iteration Loop:** Giving myself a fast way to preview takes side-by-side, approve a winner, dry-run payloads without burning API credits, and re-run a single shot without rebuilding the sequence.
 * **Cost & Reliability:** Separating `--dry-run` validation from `--live` API execution so prompt and file-path bugs are caught locally before hitting paid generation endpoints.
 
 ## Why Gemini Omni 1.2 Flash (Trade-offs & Audio Strategy)
-While models like **Seedance** (or Veo / Kling) offer stronger raw motion complexity and camera control, I intentionally chose **Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash`)** as the primary engine for this 22-shot short because multi-shot directing depends heavily on **iteration budget and turnaround speed**:
+While models like **Seedance** (or Veo / Kling) offer stronger raw motion complexity and camera control, I intentionally chose **Gemini Omni 1.2 Flash (`gemini-omni-1.2-flash`)** as the primary engine for this 20-shot short because multi-shot directing depends heavily on **iteration budget and turnaround speed**:
 * **Native Joint Video + Voice/Foley Quality:** Omni generates visuals, lip-synced character dialogue, ambient forest soundscapes, and diegetic foley (bowstring creaks, footsteps, arrow whooshes) together in a single pass—eliminating separate lip-sync passes.
 * **Fast & Affordable Iteration (~$0.07/s at 720p):** Low per-second cost and ~45–90s render times made it practical to roll 15–20+ takes on subtle acting beats (`sh011`–`sh014`) and pick the best performance, rather than settling for 1–2 expensive generations.
 * **First/Last Keyframe Pinning & Clean SDK:** Native two-frame (`first_frame` → `last_frame`) interpolation plus first-party `google-genai` Files & Interactions APIs made deterministic CLI/FastAPI automation clean and reliable.
-* **Modular Audio Fallback (Built-In, Kept on Standby):** I also built a local F5-TTS voice engine (`pipeline/tts_engine.py`), a multimodal **voice-to-prompt converter** (`pipeline/prompt_builder.py`, which analyzes a dialogue WAV to extract pacing/acting cues into the video prompt), and local `demucs` stem separation (`pipeline/isolate_voices.py` / `pipeline/stem_separator.py`) as a backup audio pipeline. Once I locked reusable acoustic character profiles in `manifest.json` (`voices`) and injected them inline right before spoken lines, Omni's native voice quality and lip-sync were strong enough that I used **Omni-native audio end-to-end** for the final cut—while keeping the TTS + voice-to-prompt modules ready whenever strict voice cloning is needed.
-* **Selective Seedance Fallback for 6-Character Wide Shots (`sh008_5` — `v006` vs. `v007`):** Omni handled 21 of the 22 single- and two-character shots cleanly, but on the wide ensemble clearing shot (`sh008_5`, six seated characters in frame simultaneously), small-scale faces drifted toward flatter 2D-like shading and subtle eye/mouth distortion (`v006`). Because `Shot Pipeline Studio` treats takes as model-agnostic versioned assets (`v001+`), I generated that ensemble beat in **Seedance**, dropped it into the shot's take history as **`v007`**, and promoted it to the active canonical clip—flowing straight through `assemble.py` with zero pipeline changes:
+* **Modular Audio Fallback (Built-In, Kept on Standby):** I also built a local F5-TTS voice engine (`pipeline/tts_engine.py`), a multimodal **voice-to-prompt converter** (`pipeline/prompt_builder.py`, which analyzes a dialogue WAV to extract pacing/acting cues into the video prompt), and local `demucs` stem separation (`pipeline/isolate_voices.py` / `pipeline/stem_separator.py`) as a backup audio pipeline. Once I locked reusable acoustic character profiles in `series.json` (`voices`) and injected them inline right before spoken lines, Omni's native voice quality and lip-sync were strong enough that I used **Omni-native audio end-to-end** for the final cut—while keeping the TTS + voice-to-prompt modules ready whenever strict voice cloning is needed.
+* **Selective Seedance Fallback for 6-Character Wide Shots (`sh008_5` — `v006` vs. `v007`):** Omni handled 19 of the 20 single- and two-character shots cleanly, but on the wide ensemble clearing shot (`sh008_5`, six seated characters in frame simultaneously), small-scale faces drifted toward flatter 2D-like shading and subtle eye/mouth distortion (`v006`). Because `Shot Pipeline Studio` treats takes as model-agnostic versioned assets (`v001+`), I generated that ensemble beat in **Seedance**, dropped it into the shot's take history as **`v007`**, and promoted it to the active canonical clip—flowing straight through `assemble.py` with zero pipeline changes:
 
 | Take `v006` — Gemini Omni 1.2 Flash | Take `v007` — Seedance *(Approved Active Take)* |
 | :---: | :---: |
@@ -43,7 +43,7 @@ While models like **Seedance** (or Veo / Kling) offer stronger raw motion comple
 | Isolates the physical release beats: squinted anchor, crisp finger release, locked bow arm, straight-back jawline follow-through, and the face relaxing as the arrow clears. | Pinned between `sh019_start.png` and `sh019_end.png`, Omni releases straight from the squinted anchor, recoils the drawing hand along the jaw, relaxes the face, and keeps the bow arm locked, with native bowstring twang foley. ([Watch `v023` MP4](./assets/video/comparisons/sh019_v023_omni.mp4)) |
 
 <details>
-<summary><strong>View translated <code>sh019</code> motion prompt (<code>pipeline/manifest.json</code>)</strong></summary>
+<summary><strong>View translated <code>sh019</code> motion prompt (<code>episodes/ep01_eye_of_the_bird/manifest.json</code>)</strong></summary>
 
 > *"Static locked-off tight medium close-up animating the exact scene from the starting image. No camera movement, no zoom, no pan. Starting directly from his locked, squinted full-draw pose, Arjuna releases immediately: with a sudden, crisp motion, his drawing fingers snap open cleanly; the bowstring snaps forward with a brief vibration, and the arrow fires straight off the upper-right edge of the frame at full speed, leaving the bow completely empty and the frame clear of the arrow. As his right drawing hand recoils naturally straight back along his jawline into a clean follow-through, his entire face relaxes right away—his squinted eyes, tense brow, and set jaw smoothly softening into a calm, open, steady gaze watching the shot fly. His left arm and empty wooden bow hold completely rock-steady and his head remains steady on the target. At the moment of release, only the fine loose strands at his temples and forehead give a very slight, brief flutter from the string snap; his topknot and the dark hair behind his ears and neck remain almost completely still. Golden dust motes disturb slightly in the morning sunbeam. Soundscape: a crisp taut bowstring twang and a sharp arrow whoosh disappearing off-screen, fading into quiet forest stillness. Stylized 3D feature animation aesthetic, smooth volumetric shading, warm subsurface skin scattering, rich warm lighting, consistent character face."*
 
@@ -51,7 +51,7 @@ While models like **Seedance** (or Veo / Kling) offer stronger raw motion comple
 
 ## High-Level Architecture
 ```text
-manifest.json                 Single source of truth (prompts, voice locks, takes, frame refs)
+series.json + episodes/<ep>/  Shared voices & prompt suffix + one shot manifest per episode (prompts, frame refs)
     │
     ▼
 Shot Pipeline Studio (UI)     React + Vite frontend (localhost:5173) for shot grid, inspector & take approval
@@ -68,23 +68,30 @@ Take Versioning & Assembly    HTTP 206 byte-range streaming, atomic take promoti
 
 ## Repository Layout
 ```text
-├── pipeline/          # Shot manifest, Pydantic validator, prompt builder, Omni/Comfy workers & FFmpeg assembler
+├── pipeline/          # Validator, prompt builder, Omni/Comfy workers, frame store, episode paths & FFmpeg assembler
+├── episodes/          # One folder per episode: manifest.json (shots) + portfolio.json (page text & case studies)
+├── series.json        # Shared series settings: title, default episode, character voices, prompt suffix
 ├── server/            # FastAPI backend (shot CRUD, take approval, dry/live runner, HTTP 206 media serving)
 ├── web/               # React + TypeScript + Vite "Shot Pipeline Studio" UI
-├── tests/             # 111 offline pytest unit & API tests (zero paid API calls)
+├── tests/             # 130 offline pytest unit & API tests (zero paid API calls)
 ├── scripts/           # Playwright UI demo recorder & FFmpeg multi-segment demo compiler
 ├── build_portfolio.py # Static GitHub Pages showcase & landscape @media print PDF lookbook exporter
 └── index.html         # Live static portfolio showcase (served by GitHub Pages alongside assets/ & data/)
 ```
 
 ## Core Pipeline Modules
-* **`pipeline/manifest.json` & `pipeline/validate.py`** — Declarative shot ledger (`sequence_order`, reusable `voices` profiles, `first_frame`/`last_frame` continuity, prompts) validated with Pydantic v2 before any API run.
+* **`episodes/<ep>/manifest.json`, `series.json` & `pipeline/validate.py`** — Declarative per-episode shot ledger (`sequence_order`, `first_frame`/`last_frame` continuity, shared-frame links, prompts) plus series-level `voices`, validated with Pydantic v2 before any API run.
+* **`pipeline/episode.py`** — One place that resolves every episode folder (manifest, outputs, keyframes, audio) from `--episode`, the `HASTINAPUR_EPISODE` env var, or `series.json`'s `default_episode`, and merges series voices / prompt suffix into each episode.
+* **`pipeline/frame_store.py`** — Append-only keyframe versions (`refs/frames/<ep>/<shot>/start|end/<shot>_start_v003.png`) with a provenance record per version (source take, timestamp, cleanup prompt) and shared-frame links between shots.
 * **`pipeline/prompt_builder.py`** — Content-addressed (`SHA-256`) prompt assembler injecting locked character voice profiles inline before dialogue cues and appending global continuity rules into `<shot_id>_prompt.json`.
 * **`pipeline/omni_worker.py`** — Headless Gemini Omni 1.2 Flash worker defaulting to `--dry-run` with per-second cost estimation, duration clamping, flushed `[UPLOAD]`/`[API]`/`[DOWN]` stage diagnostics, MP4 container metadata embedding, and versioned takes.
 * **`pipeline/frame_upres.py` & `pipeline/comfy_worker.py`** — Lossless frame extraction, targeted cleanup/upscaling (Nano Banana Pro), and idempotent ComfyUI 4x UltraSharp 1080p video upscaling.
 * **`pipeline/assemble.py`** — FFmpeg master & review-reel assembler normalizing mixed-resolution takes to `1280x720` (`setsar=1`, `yuv420p`), EBU R128 `loudnorm`, and sample-accurate `0.12s` `xfade` + `acrossfade` transitions.
 
 ## Pipeline Notes
+* **Multi-Episode Layout:** Each episode has its own folder under `episodes/` (shots + portfolio settings), with media kept under `outputs/<ep>/`, `refs/frames/<ep>/`, and `refs/audio/<ep>/`, so shot IDs can restart at `sh001` in every episode without collisions. Character, prop, and environment turnarounds stay shared in `refs/`. The studio header switches episodes, and every CLI script accepts `--episode`.
+* **Versioned Keyframes:** Start/end frames are never overwritten. Each Clean & Upres save adds a new version with a record of where it came from, the Shot Inspector shows a version strip with "used by" take links, and shots that share a frame (`sh019` starts on `sh018_5`'s end frame) are declared with `first_frame_from` so changing one updates both.
+* **Per-Take Prompt History:** Every take stores the exact prompt it was rendered from. The Shot Inspector shows it read-only next to the take, highlights what changed against the current manifest, shows the keyframes it used, and labels video edits and external (e.g. Seedance) takes.
 * **Prompt Hygiene:** Shorthand aesthetic anchors referencing well-known 3D feature animation styles were used during early look-dev prototyping, and were replaced with descriptive lighting and shading terms (`smooth volumetric shading`, `warm subsurface skin scattering`, golden-hour rim light) in the published portfolio manifest to keep the pipeline IP-neutral and production-ready.
 
 ## Production Lessons & What I'd Build Next
@@ -126,6 +133,9 @@ GEMINI_API_KEY=your_api_key_here
 # Validate manifest schema & local asset references
 python pipeline/validate.py
 
+# Every script defaults to series.json's default_episode; pass --episode to pick another
+python pipeline/omni_worker.py --episode ep01_eye_of_the_bird --shot sh011 --dry-run
+
 # Build prompt + preview Omni payload & estimated cost (safe default, $0)
 python pipeline/prompt_builder.py --shot sh011
 python pipeline/omni_worker.py --shot sh011 --dry-run
@@ -137,10 +147,15 @@ python pipeline/assemble.py --mode master --res 1280x720
 python build_portfolio.py
 ```
 
+### 4. Starting a New Episode
+1. Create `episodes/ep02_<name>/manifest.json` with `episode_number`, `episode_title`, and a `shots` list (shot IDs can restart at `sh001`).
+2. Optionally add `episodes/ep02_<name>/portfolio.json` for that episode's portfolio page text and case studies.
+3. Pick the episode in the studio header, or pass `--episode ep02_<name>` to any script. Output and keyframe folders are created automatically.
+
 ## Testing
-Run the offline `pytest` suite (`111` tests, zero paid API calls):
+Run the offline `pytest` suite (`130` tests, zero paid API calls):
 ```powershell
-python -m pytest -v
+python -m pytest tests -v
 ```
 
 ## Development Workflow

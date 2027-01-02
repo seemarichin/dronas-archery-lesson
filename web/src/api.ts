@@ -5,13 +5,16 @@ import type {
   AudioSource,
   CleanFrameResult,
   DryRunResult,
+  EpisodesResponse,
   KeyframeSlot,
   ManifestLoadResult,
   RawManifest,
   ResolvedVoiceDirectionInfo,
   SaveKeyframeResult,
+  SelectFrameVersionResult,
   Shot,
   ShotFilter,
+  ShotFramesResponse,
   ShotTakeInfo,
   ShotTakesResponse,
   ShotUpdatePayload,
@@ -595,6 +598,58 @@ export async function saveShotKeyframe(
     );
   }
   return (await res.json()) as SaveKeyframeResult;
+}
+
+export async function fetchShotFrames(shotId: string): Promise<ShotFramesResponse> {
+  const res = await fetch(
+    `${API_BASE}/api/shots/${encodeURIComponent(shotId)}/frames`,
+    { headers: { Accept: "application/json" } }
+  );
+  if (!res.ok) {
+    throw new Error(await formatApiError(`Failed loading frame history for ${shotId}`, res));
+  }
+  return (await res.json()) as ShotFramesResponse;
+}
+
+export async function fetchEpisodes(): Promise<EpisodesResponse> {
+  const res = await fetchWithTimeout(`${API_BASE}/api/episodes`, {
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) {
+    throw new Error(await formatApiError("Failed loading episodes", res));
+  }
+  return (await res.json()) as EpisodesResponse;
+}
+
+export async function setActiveEpisode(episode: string): Promise<EpisodesResponse> {
+  const res = await fetch(`${API_BASE}/api/episodes/active`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ episode }),
+  });
+  if (!res.ok) {
+    throw new Error(await formatApiError(`Failed switching to episode ${episode}`, res));
+  }
+  return (await res.json()) as EpisodesResponse;
+}
+
+export async function selectShotFrameVersion(
+  shotId: string,
+  slot: KeyframeSlot,
+  version: string
+): Promise<SelectFrameVersionResult> {
+  const res = await fetch(
+    `${API_BASE}/api/shots/${encodeURIComponent(shotId)}/frames/${slot}/select`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ version }),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await formatApiError(`Failed switching ${slot} to ${version} for ${shotId}`, res));
+  }
+  return (await res.json()) as SelectFrameVersionResult;
 }
 
 export function appendCacheBuster(

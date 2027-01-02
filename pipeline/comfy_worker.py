@@ -34,7 +34,12 @@ except ImportError:  # pragma: no cover
     load_dotenv = None
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR = ROOT / "outputs"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.episode import default_episode_safe  # noqa: E402
+
+OUTPUTS_DIR = default_episode_safe().outputs_dir
 PIPELINE_DIR = ROOT / "pipeline"
 WORKFLOWS_DIR = PIPELINE_DIR / "workflows"
 
@@ -720,7 +725,11 @@ def run_comfy_workflow(
 ) -> dict[str, Any]:
     """Validate, patch, and execute (or dry-run) a headless ComfyUI API workflow."""
     base_url = get_comfyui_url(comfy_url)
-    effective_outputs_dir = outputs_dir if outputs_dir is not None else (repo_root / "outputs")
+    effective_outputs_dir = (
+        outputs_dir
+        if outputs_dir is not None
+        else (OUTPUTS_DIR if repo_root.resolve() == ROOT.resolve() else repo_root / "outputs")
+    )
 
     workflow_path = resolve_workflow_path(workflow_ref, repo_root=repo_root)
     workflow = load_workflow_api_json(workflow_path)

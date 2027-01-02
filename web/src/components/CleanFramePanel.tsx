@@ -117,9 +117,23 @@ export function CleanFramePanel({
         update_manifest: true,
       });
       const label = slot === "first_frame" ? "First Frame" : "Last Frame";
-      setSavedNotice(
-        `Saved as ${label} → ${saved.path}${saved.manifest_updated ? " (manifest updated)" : ""}`
+      const versionText = saved.version
+        ? saved.created === false
+          ? `${saved.version} (identical image already stored)`
+          : `new version ${saved.version}`
+        : saved.path;
+      const others = (saved.updated_slots ?? []).filter(
+        (ref) => ref !== `${shotId}.${slot}`
       );
+      const sharedText = others.length
+        ? ` · also updated ${others
+            .map((ref) => {
+              const [s, sl] = ref.split(".");
+              return `${s} ${sl === "first_frame" ? "start" : "end"}`;
+            })
+            .join(", ")}`
+        : "";
+      setSavedNotice(`Saved ${label} as ${versionText}${sharedText}`);
       onKeyframeSaved?.(saved);
     } catch (err) {
       const msg =
@@ -246,7 +260,7 @@ export function CleanFramePanel({
               type="button"
               onClick={() => void handleSaveSlot("first_frame")}
               disabled={isBusy}
-              title={`Save as refs/shots/${shotId}_start.png and update video.first_frame`}
+              title="Save as a new start-frame version (older versions are kept) and use it for video.first_frame"
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[#D4A351] bg-[#D4A351] px-2.5 py-1.5 font-mono text-[10px] font-semibold text-[#0E1015] transition hover:bg-[#E1B464] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {savingSlot === "first_frame" ? (
@@ -261,7 +275,7 @@ export function CleanFramePanel({
               type="button"
               onClick={() => void handleSaveSlot("last_frame")}
               disabled={isBusy}
-              title={`Save as refs/shots/${shotId}_end.png and update video.last_frame`}
+              title="Save as a new end-frame version (older versions are kept) and use it for video.last_frame"
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-amber-500/65 bg-amber-500/15 px-2.5 py-1.5 font-mono text-[10px] font-semibold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {savingSlot === "last_frame" ? (

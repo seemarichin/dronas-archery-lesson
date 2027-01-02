@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+from html import escape as html_escape
 import json
 import re
 import shutil
@@ -27,12 +28,26 @@ from typing import Any
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent
-MANIFEST_PATH = ROOT / "pipeline" / "manifest.json"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.episode import (  # noqa: E402
+    EpisodePaths,
+    add_episode_argument,
+    apply_series_defaults,
+    default_episode_safe,
+    load_series,
+    resolve_episode,
+)
+
+_DEFAULT_EPISODE = default_episode_safe(ROOT)
+MANIFEST_PATH = _DEFAULT_EPISODE.manifest_path
 REFS_DIR = ROOT / "refs"
-OUTPUTS_DIR = ROOT / "outputs"
+OUTPUTS_DIR = _DEFAULT_EPISODE.outputs_dir
 TESTS_DIR = ROOT / "tests"
 DEFAULT_OUTPUT_DIR = ROOT / "dist_portfolio"
 DEFAULT_FINAL_VIDEO = OUTPUTS_DIR / "final" / "hastinapur_master_1280x720.mp4"
+DEFAULT_SERIES_TITLE = "Chronicles of Hastinapur"
 DEFAULT_STUDIO_DEMO_VIDEO = ROOT / "portfolio_clips" / "pipeline_studio_demo.mp4"
 DEFAULT_GITHUB_REPO_URL = "https://github.com/seemarichin/dronas-archery-lesson"
 
@@ -464,6 +479,175 @@ def collect_turnarounds(
     return result
 
 
+def _format_caption(text: Any, shot_count: int) -> str:
+    """Fill {shot_count} / {shot_count_minus_one} placeholders in portfolio captions."""
+    return (
+        str(text or "")
+        .replace("{shot_count_minus_one}", str(max(0, shot_count - 1)))
+        .replace("{shot_count}", str(shot_count))
+    )
+
+
+def _prepare_take_clip(
+    spec: dict[str, Any],
+    *,
+    shot_id: str | None,
+    outputs_dir: Path,
+    comp_dir: Path,
+    dist_dir: Path,
+    max_video_mb: float,
+    fallback_src: Path | None = None,
+) -> dict[str, Any] | None:
+    """Web-optimize one take clip named in portfolio.json (src is relative to the episode outputs)."""
+    src = outputs_dir / str(spec.get("src") or "")
+    if (not spec.get("src") or not src.is_file()) and fallback_src is not None:
+        src = fallback_src
+    if not src.is_file():
+        return None
+    stem = str(spec.get("dest_stem") or src.stem)
+    probed = probe_video_metadata(src)
+    dest = comp_dir / f"{stem}.mp4"
+    ok, size_mb, _ = prepare_web_video(src, dest, max_video_mb=max_video_mb)
+    if not ok:
+        return None
+    poster_dest = comp_dir / f"{stem}_poster.webp"
+    poster = (
+        poster_dest.relative_to(dist_dir).as_posix()
+        if extract_video_poster(dest, poster_dest, timestamp_sec=float(spec.get("poster_sec", 1.5)))
+        else None
+    )
+    return {
+        "shot_id": shot_id,
+        "take": spec.get("take"),
+        "media_type": "video",
+        "model_label": spec.get("model_label"),
+        "status_badge": spec.get("status_badge"),
+        "is_active": bool(spec.get("is_active", False)),
+        "path": dest.relative_to(dist_dir).as_posix(),
+        "poster": poster,
+        "size_mb": size_mb,
+        "duration_sec": probed.get("duration_sec"),
+        "resolution": probed.get("resolution") or "1280x720",
+        "notes": spec.get("notes"),
+    }
+
+
+def _build_comparison_block(
+    cfg: Any,
+    *,
+    outputs_dir: Path,
+    comp_dir: Path,
+    dist_dir: Path,
+    max_video_mb: float,
+    shot_count: int,
+) -> dict[str, Any]:
+    """Build a side-by-side take comparison section from portfolio.json (empty if not configured)."""
+    if not isinstance(cfg, dict):
+        return {"items": []}
+    shot_id = cfg.get("shot_id")
+    items: list[dict[str, Any]] = []
+    for spec in cfg.get("items") or []:
+        if not isinstance(spec, dict):
+            continue
+        item = _prepare_take_clip(
+            spec,
+            shot_id=shot_id,
+            outputs_dir=outputs_dir,
+            comp_dir=comp_dir,
+            dist_dir=dist_dir,
+            max_video_mb=max_video_mb,
+        )
+        if item:
+            items.append(item)
+    return {
+        "shot_id": shot_id,
+        "title": cfg.get("title"),
+        "caption": _format_caption(cfg.get("caption"), shot_count),
+        "items": items,
+    }
+
+
+def _build_biomechanics_block(
+    cfg: Any,
+    *,
+    shots_out: list[dict[str, Any]],
+    outputs_dir: Path,
+    repo_root: Path,
+    comp_dir: Path,
+    dist_dir: Path,
+    max_video_mb: float,
+) -> dict[str, Any]:
+    """Build the reference-to-prompt section (reference media + approved take + prompt beats)."""
+    if not isinstance(cfg, dict):
+        return {"items": [], "beats": []}
+    shot_id = cfg.get("shot_id")
+    shot = next((s for s in shots_out if s["shot_id"] == shot_id), None)
+    items: list[dict[str, Any]] = []
+
+    ref = cfg.get("reference") if isinstance(cfg.get("reference"), dict) else None
+    if ref:
+        ref_src = repo_root / str(ref.get("src") or "")
+        if ref.get("src") and ref_src.is_file():
+            comp_dir.mkdir(parents=True, exist_ok=True)
+            stem = str(ref.get("dest_stem") or ref_src.stem)
+            ref_dest = comp_dir / f"{stem}{ref_src.suffix.lower()}"
+            if (
+                not ref_dest.exists()
+                or ref_dest.stat().st_size == 0
+                or ref_dest.stat().st_mtime < ref_src.stat().st_mtime
+            ):
+                shutil.copy2(ref_src, ref_dest)
+            ref_probed = probe_video_metadata(ref_dest)
+            ref_poster_dest = comp_dir / f"{stem}_poster.webp"
+            ref_poster = (
+                ref_poster_dest.relative_to(dist_dir).as_posix()
+                if extract_video_poster(ref_dest, ref_poster_dest, timestamp_sec=float(ref.get("poster_sec", 1.2)))
+                else None
+            )
+            ref_rel = ref_dest.relative_to(dist_dir).as_posix()
+            if shot is not None:
+                shot["reference_gif"] = ref_rel
+            items.append(
+                {
+                    "shot_id": shot_id,
+                    "take": "ref",
+                    "media_type": "gif",
+                    "model_label": ref.get("model_label"),
+                    "status_badge": ref.get("status_badge"),
+                    "is_active": False,
+                    "path": ref_rel,
+                    "poster": ref_poster,
+                    "size_mb": round(ref_dest.stat().st_size / (1024 * 1024), 2),
+                    "duration_sec": ref_probed.get("duration_sec"),
+                    "resolution": ref_probed.get("resolution") or "426x240",
+                    "notes": ref.get("notes"),
+                }
+            )
+
+    take = cfg.get("take") if isinstance(cfg.get("take"), dict) else None
+    if take and shot_id:
+        item = _prepare_take_clip(
+            take,
+            shot_id=shot_id,
+            outputs_dir=outputs_dir,
+            comp_dir=comp_dir,
+            dist_dir=dist_dir,
+            max_video_mb=max_video_mb,
+            fallback_src=outputs_dir / str(shot_id) / "video" / f"{shot_id}_omni.mp4",
+        )
+        if item:
+            items.append(item)
+
+    return {
+        "shot_id": shot_id,
+        "title": cfg.get("title"),
+        "caption": cfg.get("caption"),
+        "prompt": shot["prompt"] if shot else "",
+        "beats": [b for b in cfg.get("beats") or [] if isinstance(b, dict)],
+        "items": items,
+    }
+
+
 def build_portfolio_data(
     *,
     manifest_path: Path,
@@ -476,11 +660,16 @@ def build_portfolio_data(
     max_video_mb: float = GITHUB_SAFE_MAX_MB,
     video_embed_url: str | None = None,
     repo_url: str = DEFAULT_GITHUB_REPO_URL,
+    portfolio_config: dict[str, Any] | None = None,
+    series: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble static portfolio.json payload and copy/optimize all referenced media."""
     raw_manifest = read_json_safe(manifest_path)
     if not raw_manifest:
         raise FileNotFoundError(f"Manifest not found or unreadable: {manifest_path}")
+    raw_manifest = apply_series_defaults(raw_manifest, series or {})
+    portfolio_config = portfolio_config or {}
+    series_title = str((series or {}).get("series_title") or DEFAULT_SERIES_TITLE)
 
     project_name = (
         raw_manifest.get("project")
@@ -572,6 +761,8 @@ def build_portfolio_data(
     probed = probe_video_metadata(final_video_path)
 
     poster_candidates = [
+        refs_dir.parent / str(p) for p in (portfolio_config.get("poster_candidates") or [])
+    ] or [
         refs_dir / "motion_graphics" / "episode_1_title.jpeg",
         refs_dir / "environments" / "hastinapur_sunrise.jpeg",
     ]
@@ -650,290 +841,34 @@ def build_portfolio_data(
             if extract_video_poster(demo_dest, demo_poster_dest, timestamp_sec=0.5):
                 studio_demo_video["poster"] = demo_poster_dest.relative_to(dist_dir).as_posix()
 
-    # 3c. Multi-Character Model Comparison (sh008_5: v006 Gemini Omni vs v007 Seedance)
-    comparison_specs = [
-        {
-            "take": "v006",
-            "model_label": "Gemini Omni 1.2 Flash",
-            "status_badge": "TAKE v006 · OMNI",
-            "is_active": False,
-            "src": outputs_dir / "sh008_5" / "video" / "takes" / "sh008_5_omni_v006.mp4",
-            "dest_stem": "sh008_5_v006_omni",
-            "notes": (
-                "With six small simultaneous faces in a wide frame, Omni shifts toward flatter 2D-like shading "
-                "and introduces subtle eye and mouth drift on the seated princes."
-            ),
-        },
-        {
-            "take": "v007",
-            "model_label": "Seedance (Approved Take)",
-            "status_badge": "TAKE v007 · SEEDANCE · ACTIVE",
-            "is_active": True,
-            "src": outputs_dir / "sh008_5" / "video" / "takes" / "sh008_5_omni_v007.mp4",
-            "dest_stem": "sh008_5_v007_seedance",
-            "notes": (
-                "Seedance preserves consistent 3D volumetric facial proportions, natural eye-lines, and "
-                "atmospheric sunbeam depth across all six characters—imported directly as v007 with zero pipeline changes."
-            ),
-        },
-    ]
-    comparison_items: list[dict[str, Any]] = []
+    # 3c-3e. Episode case studies, driven by episodes/<episode>/portfolio.json
+    cfg = portfolio_config or {}
     comp_dir = dist_dir / "assets" / "video" / "comparisons"
-    for spec in comparison_specs:
-        src_clip: Path = spec["src"]
-        if not src_clip.exists() or not src_clip.is_file():
-            continue
-        clip_probed = probe_video_metadata(src_clip)
-        clip_dest = comp_dir / f"{spec['dest_stem']}.mp4"
-        ok_clip, clip_mb, _ = prepare_web_video(src_clip, clip_dest, max_video_mb=max_video_mb)
-        if not ok_clip:
-            continue
-        poster_dest = comp_dir / f"{spec['dest_stem']}_poster.webp"
-        poster_rel_clip = (
-            poster_dest.relative_to(dist_dir).as_posix()
-            if extract_video_poster(clip_dest, poster_dest, timestamp_sec=1.5)
-            else None
-        )
-        comparison_items.append(
-            {
-                "shot_id": "sh008_5",
-                "take": spec["take"],
-                "model_label": spec["model_label"],
-                "status_badge": spec["status_badge"],
-                "is_active": spec["is_active"],
-                "path": clip_dest.relative_to(dist_dir).as_posix(),
-                "poster": poster_rel_clip,
-                "size_mb": clip_mb,
-                "duration_sec": clip_probed.get("duration_sec"),
-                "resolution": clip_probed.get("resolution") or "1280x720",
-                "notes": spec["notes"],
-            }
-        )
-
-    model_comparison: dict[str, Any] = {
-        "shot_id": "sh008_5",
-        "title": "Hybrid Model Fallback: 6-Character Ensemble Wide Shot (sh008_5)",
-        "caption": (
-            f"Gemini Omni 1.2 Flash handled {max(0, len(shots_out) - 1)} of {len(shots_out)} single- and two-character shots "
-            "cleanly with fast iteration and native voice/foley, while wide ensemble framing with six small faces "
-            "introduced subtle facial drift. Because the pipeline tracks takes as model-agnostic versioned assets, "
-            "dropping a Seedance render in as take v007 flowed straight into active approval and FFmpeg assembly with zero code changes."
-        ),
-        "items": comparison_items,
-    }
-
-    # 3d. Surgical Video-to-Video Cleanup (sh011: v024 Before vs v025 After Omni Video Edit)
-    video_edit_specs = [
-        {
-            "shot_id": "sh011",
-            "take": "v024",
-            "model_label": "Before — Original Take v024",
-            "status_badge": "TAKE v024 · BEFORE EDIT",
-            "is_active": False,
-            "poster_sec": 2.0,
-            "src": outputs_dir / "sh011" / "video" / "takes" / "sh011_omni_v024.mp4",
-            "dest_stem": "sh011_v024_before_edit",
-            "notes": (
-                "Guru Drona walks in from off-screen left at 0:01 with a hallucinated forehead tilak, then turns into "
-                "side profile by last_frame where his forehead center is hidden—preventing keyframe-based 'Clean & Upres Frame' cleanup."
-            ),
-        },
-        {
-            "shot_id": "sh011",
-            "take": "v025",
-            "model_label": "After — Omni Video Edit v025",
-            "status_badge": "TAKE v025 · OMNI EDIT · ACTIVE",
-            "is_active": True,
-            "poster_sec": 2.0,
-            "src": outputs_dir / "sh011" / "video" / "takes" / "sh011_omni_v025.mp4",
-            "dest_stem": "sh011_v025_omni_edit",
-            "notes": (
-                "Turn-by-turn Gemini Omni video edit (via previous_interaction_id) cleanly removes Drona's forehead tilak "
-                "across his entire entrance while preserving the exact two-character acting, camera push-in, and lossless v024 audio."
-            ),
-        },
-    ]
-    video_edit_items: list[dict[str, Any]] = []
-    for spec in video_edit_specs:
-        src_clip_ve: Path = spec["src"]
-        if not src_clip_ve.exists() or not src_clip_ve.is_file():
-            continue
-        clip_probed_ve = probe_video_metadata(src_clip_ve)
-        clip_dest_ve = comp_dir / f"{spec['dest_stem']}.mp4"
-        ok_clip_ve, clip_mb_ve, _ = prepare_web_video(src_clip_ve, clip_dest_ve, max_video_mb=max_video_mb)
-        if not ok_clip_ve:
-            continue
-        poster_dest_ve = comp_dir / f"{spec['dest_stem']}_poster.webp"
-        poster_rel_ve = (
-            poster_dest_ve.relative_to(dist_dir).as_posix()
-            if extract_video_poster(clip_dest_ve, poster_dest_ve, timestamp_sec=float(spec.get("poster_sec", 2.0)))
-            else None
-        )
-        video_edit_items.append(
-            {
-                "shot_id": spec["shot_id"],
-                "take": spec["take"],
-                "model_label": spec["model_label"],
-                "status_badge": spec["status_badge"],
-                "is_active": spec["is_active"],
-                "path": clip_dest_ve.relative_to(dist_dir).as_posix(),
-                "poster": poster_rel_ve,
-                "size_mb": clip_mb_ve,
-                "duration_sec": clip_probed_ve.get("duration_sec"),
-                "resolution": clip_probed_ve.get("resolution") or "1280x720",
-                "notes": spec["notes"],
-            }
-        )
-
-    video_edit_comparison: dict[str, Any] = {
-        "shot_id": "sh011",
-        "title": "Surgical Video-to-Video Cleanup: Off-Screen Entrance Artifact Removal (sh011)",
-        "caption": (
-            "On most shots, 'Clean & Upres Frame' removes unwanted forehead markings on first_frame and last_frame before "
-            "generation. On sh011 (take v024), however, Guru Drona is completely off-screen in first_frame and turns into "
-            "side profile in last_frame with the center of his forehead hidden from camera—so keyframe cleanup could not "
-            "constrain his entrance, and Omni hallucinated a tilak as he walked in. Rather than discarding an approved 8s "
-            "two-character performance, we ran a turn-by-turn Gemini Omni video edit (previous_interaction_id, ~$0.56 at 720p) "
-            "to remove the forehead marking in-place and losslessly muxed v024's original dialogue audio onto take v025."
-        ),
-        "items": video_edit_items,
-    }
-
-    # 3e. Biomechanics-Driven Motion Prompting (sh019: Live-Action Archery Reference GIF -> Prompt -> Take v023)
-    sh019_shot = next((s for s in shots_out if s["shot_id"] == "sh019"), None)
-    biomechanics_items: list[dict[str, Any]] = []
-
-    archer_gif_src = refs_dir / "shots" / "archer_ref.gif"
-    if archer_gif_src.exists() and archer_gif_src.is_file():
-        comp_dir.mkdir(parents=True, exist_ok=True)
-        gif_dest = comp_dir / "sh019_archer_ref.gif"
-        if (
-            not gif_dest.exists()
-            or gif_dest.stat().st_size == 0
-            or gif_dest.stat().st_mtime < archer_gif_src.stat().st_mtime
-        ):
-            shutil.copy2(archer_gif_src, gif_dest)
-        gif_probed = probe_video_metadata(gif_dest)
-        gif_mb = round(gif_dest.stat().st_size / (1024 * 1024), 2)
-        gif_poster_dest = comp_dir / "sh019_archer_ref_poster.webp"
-        gif_poster_rel = (
-            gif_poster_dest.relative_to(dist_dir).as_posix()
-            if extract_video_poster(gif_dest, gif_poster_dest, timestamp_sec=1.2)
-            else None
-        )
-        gif_rel = gif_dest.relative_to(dist_dir).as_posix()
-        if sh019_shot is not None:
-            sh019_shot["reference_gif"] = gif_rel
-        biomechanics_items.append(
-            {
-                "shot_id": "sh019",
-                "take": "ref",
-                "media_type": "gif",
-                "model_label": "Live-Action Archery Reference",
-                "status_badge": "LIVE-ACTION REF · BIOMECHANICS STUDY",
-                "is_active": False,
-                "path": gif_rel,
-                "poster": gif_poster_rel,
-                "size_mb": gif_mb,
-                "duration_sec": gif_probed.get("duration_sec"),
-                "resolution": gif_probed.get("resolution") or "426x240",
-                "notes": (
-                    "Recurve archery reference studied to isolate the physical release mechanics: squinted anchor, "
-                    "crisp finger release, locked bow arm, straight-back jawline follow-through, and the face relaxing "
-                    "as the arrow clears."
-                ),
-            }
-        )
-
-    sh019_take_src = outputs_dir / "sh019" / "video" / "takes" / "sh019_omni_v023.mp4"
-    if not sh019_take_src.exists():
-        sh019_take_src = outputs_dir / "sh019" / "video" / "sh019_omni.mp4"
-    if sh019_take_src.exists() and sh019_take_src.is_file():
-        sh019_probed = probe_video_metadata(sh019_take_src)
-        sh019_dest = comp_dir / "sh019_v023_omni.mp4"
-        ok_sh019, sh019_mb, _ = prepare_web_video(sh019_take_src, sh019_dest, max_video_mb=max_video_mb)
-        if ok_sh019:
-            sh019_poster_dest = comp_dir / "sh019_v023_omni_poster.webp"
-            sh019_poster_rel = (
-                sh019_poster_dest.relative_to(dist_dir).as_posix()
-                if extract_video_poster(sh019_dest, sh019_poster_dest, timestamp_sec=0.0)
-                else None
-            )
-            biomechanics_items.append(
-                {
-                    "shot_id": "sh019",
-                    "take": "v023",
-                    "media_type": "video",
-                    "model_label": "Gemini Omni 1.2 Flash (Approved Take)",
-                    "status_badge": "TAKE v023 · OMNI · ACTIVE",
-                    "is_active": True,
-                    "path": sh019_dest.relative_to(dist_dir).as_posix(),
-                    "poster": sh019_poster_rel,
-                    "size_mb": sh019_mb,
-                    "duration_sec": sh019_probed.get("duration_sec"),
-                    "resolution": sh019_probed.get("resolution") or "1280x720",
-                    "notes": (
-                        "Pinned between sh019_start.png and sh019_end.png, Omni releases straight from the squinted anchor, "
-                        "recoils the drawing hand back along the jaw, relaxes the face as the arrow clears, and keeps the bow "
-                        "arm locked, with only a slight temple-hair flutter and native bowstring twang foley."
-                    ),
-                }
-            )
-
-    biomechanics_workflow: dict[str, Any] = {
-        "shot_id": "sh019",
-        "title": "Biomechanics-Driven Motion Prompting: Live-Action Archery Reference (sh019)",
-        "caption": (
-            "To avoid generic AI motion on Arjuna's arrow release (sh019), I studied live-action archery reference "
-            "footage to break down the physical timing—crisp finger release, locked bow arm, straight-back jawline "
-            "recoil, and the face relaxing as the arrow clears—and translated those beats directly into the shot prompt. "
-            "Take v023 tightens the match to the reference: an immediate release from the anchor and only a subtle "
-            "temple-hair flutter instead of an exaggerated hair ripple."
-        ),
-        "prompt": sh019_shot["prompt"] if sh019_shot else "",
-        "beats": [
-            {
-                "step": "01 · IMMEDIATE RELEASE",
-                "title": "Squinted Anchor & Finger Snap",
-                "observation": "Release fires straight from the locked, squinted anchor with no extra hold.",
-                "prompt_clause": (
-                    "“Starting directly from his locked, squinted full-draw pose, Arjuna releases immediately: with a "
-                    "sudden, crisp motion, his drawing fingers snap open cleanly…”"
-                ),
-            },
-            {
-                "step": "02 · LOCKED BOW ARM",
-                "title": "Clean Arrow Exit",
-                "observation": "Arrow clears the frame while the bow arm and head stay steady on target.",
-                "prompt_clause": (
-                    "“The bowstring snaps forward with a brief vibration, and the arrow fires straight off the upper-right "
-                    "edge of the frame at full speed… His left arm and empty wooden bow hold completely rock-steady and "
-                    "his head remains steady on the target.”"
-                ),
-            },
-            {
-                "step": "03 · JAWLINE RECOIL",
-                "title": "Follow-Through & Face Release",
-                "observation": "Drawing hand tracks straight back along the jaw as the face relaxes into a calm gaze.",
-                "prompt_clause": (
-                    "“As his right drawing hand recoils naturally straight back along his jawline into a clean follow-through, "
-                    "his entire face relaxes right away—his squinted eyes, tense brow, and set jaw smoothly softening into "
-                    "a calm, open, steady gaze watching the shot fly.”"
-                ),
-            },
-            {
-                "step": "04 · RESTRAINED HAIR",
-                "title": "Subtle String-Snap Flutter",
-                "observation": "Only fine temple strands react to the string snap; the rest of the hair stays still.",
-                "prompt_clause": (
-                    "“At the moment of release, only the fine loose strands at his temples and forehead give a very slight, "
-                    "brief flutter from the string snap; his topknot and the dark hair behind his ears and neck remain "
-                    "almost completely still.”"
-                ),
-            },
-        ],
-        "items": biomechanics_items,
-    }
+    model_comparison = _build_comparison_block(
+        cfg.get("model_comparison"),
+        outputs_dir=outputs_dir,
+        comp_dir=comp_dir,
+        dist_dir=dist_dir,
+        max_video_mb=max_video_mb,
+        shot_count=len(shots_out),
+    )
+    video_edit_comparison = _build_comparison_block(
+        cfg.get("video_edit_comparison"),
+        outputs_dir=outputs_dir,
+        comp_dir=comp_dir,
+        dist_dir=dist_dir,
+        max_video_mb=max_video_mb,
+        shot_count=len(shots_out),
+    )
+    biomechanics_workflow = _build_biomechanics_block(
+        cfg.get("biomechanics_workflow"),
+        shots_out=shots_out,
+        outputs_dir=outputs_dir,
+        repo_root=refs_dir.parent,
+        comp_dir=comp_dir,
+        dist_dir=dist_dir,
+        max_video_mb=max_video_mb,
+    )
 
     test_func_count = count_pytest_functions(TESTS_DIR)
 
@@ -1001,10 +936,13 @@ def build_portfolio_data(
     )
 
     return {
-        "project": "Chronicles of Hastinapur",
+        "project": series_title,
         "project_slug": project_name,
-        "episode": "Episode 1: The Eye of the Bird",
-        "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
+        "episode": str(portfolio_config.get("episode_label") or raw_manifest.get("episode_title") or ""),
+        "subtitle": str(
+            portfolio_config.get("subtitle")
+            or "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook"
+        ),
         "repo_url": (repo_url or DEFAULT_GITHUB_REPO_URL).strip(),
         "global_prompt_suffix": global_suffix,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -3808,6 +3746,8 @@ def build_portfolio(
     video_embed_url: str | None = None,
     repo_url: str = DEFAULT_GITHUB_REPO_URL,
     repo_root: Path = ROOT,
+    portfolio_config: dict[str, Any] | None = None,
+    series: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Export a clean read-only static portfolio into dist_dir without wiping .git metadata."""
     dist_dir.mkdir(parents=True, exist_ok=True)
@@ -3845,6 +3785,8 @@ def build_portfolio(
         max_video_mb=max_video_mb,
         video_embed_url=video_embed_url,
         repo_url=repo_url,
+        portfolio_config=portfolio_config,
+        series=series,
     )
 
     # Write static JSON + offline JS fallback + HTML/CSS/JS bundle
@@ -3854,7 +3796,15 @@ def build_portfolio(
         f"window.__PORTFOLIO_DATA__ = {json_text.rstrip()};\n",
         encoding="utf-8",
     )
-    (dist_dir / "index.html").write_text(INDEX_HTML, encoding="utf-8")
+    page_title = str((portfolio_config or {}).get("page_title") or "").strip()
+    index_html = INDEX_HTML
+    if page_title:
+        index_html = index_html.replace(
+            "Chronicles of Hastinapur — Ep 1: The Eye of the Bird | Production Portfolio",
+            html_escape(page_title),
+            1,
+        )
+    (dist_dir / "index.html").write_text(index_html, encoding="utf-8")
     (dist_dir / "styles.css").write_text(STYLES_CSS, encoding="utf-8")
     (dist_dir / "app.js").write_text(APP_JS, encoding="utf-8")
 
@@ -3867,9 +3817,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--manifest",
-        default=str(MANIFEST_PATH),
-        help="Path to pipeline/manifest.json",
+        default=None,
+        help="Path to manifest.json (default: the selected episode's manifest)",
     )
+    add_episode_argument(parser)
     parser.add_argument(
         "--output-dir",
         default=str(DEFAULT_OUTPUT_DIR),
@@ -3877,8 +3828,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--video",
-        default=str(DEFAULT_FINAL_VIDEO),
-        help="Path to final assembled 720p master MP4",
+        default=None,
+        help="Path to the final master MP4 (default: outputs/<episode>/final/<portfolio.json featured_video>)",
     )
     parser.add_argument(
         "--studio-demo-video",
@@ -3921,12 +3872,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    episode: EpisodePaths = resolve_episode(args.episode, root=ROOT)
+    portfolio_config: dict[str, Any] = {}
+    if episode.portfolio_config and episode.portfolio_config.exists():
+        loaded = read_json_safe(episode.portfolio_config)
+        portfolio_config = loaded if isinstance(loaded, dict) else {}
+    featured_name = str(portfolio_config.get("featured_video") or "hastinapur_master_1280x720.mp4")
+    video_path = Path(args.video) if args.video else episode.final_dir / featured_name
+
     dist_dir = Path(args.output_dir)
     data = build_portfolio(
-        manifest_path=Path(args.manifest),
+        manifest_path=Path(args.manifest) if args.manifest else episode.manifest_path,
         refs_dir=REFS_DIR,
-        outputs_dir=OUTPUTS_DIR,
-        final_video_path=Path(args.video),
+        outputs_dir=episode.outputs_dir,
+        final_video_path=video_path,
         studio_demo_video_path=Path(args.studio_demo_video) if args.studio_demo_video else None,
         dist_dir=dist_dir,
         image_format=args.format,
@@ -3935,6 +3894,8 @@ def main(argv: list[str] | None = None) -> int:
         max_video_mb=args.max_video_mb,
         video_embed_url=args.video_embed_url,
         repo_url=args.repo_url,
+        portfolio_config=portfolio_config,
+        series=load_series(ROOT),
     )
 
     stats = data["stats"]

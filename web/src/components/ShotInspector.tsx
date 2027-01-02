@@ -22,6 +22,7 @@ import {
 import {
   appendCacheBuster,
   approveShotTake,
+  fetchShotFrames,
   fetchShotTakes,
   getAudioSource,
   getShotDisplayTitle,
@@ -30,16 +31,21 @@ import {
   resolveShotVoiceInfo,
   runShotDryRun,
   runShotLive,
+  selectShotFrameVersion,
   updateShot,
 } from "../api";
 import type {
   AppMode,
   DryRunResult,
+  KeyframeSlot,
   RunMode,
   Shot,
+  ShotFramesResponse,
   ShotTakesResponse,
 } from "../types";
 import { CleanFramePanel } from "./CleanFramePanel";
+import { FrameHistoryStrip } from "./FrameHistoryStrip";
+import { TakePromptPanel } from "./TakePromptPanel";
 import { UpresButton } from "./UpresButton";
 
 interface ShotInspectorProps {
@@ -234,6 +240,10 @@ export function ShotInspector({
   const [approveError, setApproveError] = useState<string | null>(null);
   const [mediaRefreshToken, setMediaRefreshToken] = useState<number>(0);
 
+  const [framesData, setFramesData] = useState<ShotFramesResponse | null>(null);
+  const [selectingFrame, setSelectingFrame] = useState(false);
+  const [framesError, setFramesError] = useState<string | null>(null);
+
   const [copiedJson, setCopiedJson] = useState(false);
   const [copiedTerm, setCopiedTerm] = useState(false);
 
@@ -274,6 +284,26 @@ export function ShotInspector({
     [mode]
   );
 
+  const loadFrames = useCallback(
+    async (shotId: string) => {
+      if (mode !== "live") {
+        setFramesData(null);
+        return;
+      }
+      try {
+        const data = await fetchShotFrames(shotId);
+        if (activeShotIdRef.current !== shotId) return;
+        setFramesData(data);
+        setFramesError(null);
+      } catch (err) {
+        if (activeShotIdRef.current !== shotId) return;
+        setFramesData(null);
+        setFramesError(err instanceof Error ? err.message : "Failed loading frame history");
+      }
+    },
+    [mode]
+  );
+
   // Reset form state whenever the selected shot changes
   useEffect(() => {
     if (!shot) return;
@@ -289,8 +319,10 @@ export function ShotInspector({
     setCopiedJson(false);
     setCopiedTerm(false);
     setMediaRefreshToken(0);
+    setFramesError(null);
     void loadTakes(shot.shot_id, false);
-  }, [shot?.shot_id, loadTakes]);
+    void loadFrames(shot.shot_id);
+  }, [shot?.shot_id, loadTakes, loadFrames]);
 
   // Keep inspector takes in sync when approved from a ShotCard
   useEffect(() => {
@@ -339,6 +371,27 @@ export function ShotInspector({
   const isRunning = runningMode !== null;
   const isDryRunning = runningMode === "dry_run";
   const isLiveRunning = runningMode === "live";
+
+  const selectedTake =
+    takesData?.takes.find((t) => t.video_url === selectedTakeUrl) ??
+    (selectedTakeUrl && selectedTakeUrl === takesData?.latest_video_url
+      ? takesData?.takes.find((t) => t.is_active)
+      : undefined) ??
+    null;
+
+  function handleUseTakePrompt(text: string) {
+    if (isReadOnly) return;
+    setPromptVal(text);
+    setSaveMessage({
+      type: "ok",
+      text: "Loaded the take's prompt into the editor. Click Save to keep it.",
+    });
+    window.setTimeout(() => {
+      const el = document.getElementById("shot-video-prompt");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      (el as HTMLTextAreaElement | null)?.focus();
+    }, 0);
+  }
 
   async function handleSave() {
     if (!shot || isReadOnly) return;
@@ -419,6 +472,28 @@ export function ShotInspector({
       if (activeShotIdRef.current === targetShotId) {
         setRunningMode(null);
       }
+    }
+  }
+
+  async function handleSelectFrameVersion(slot: KeyframeSlot, version: string) {
+    if (!shot || isReadOnly || selectingFrame) return;
+    const targetShotId = shot.shot_id;
+    setSelectingFrame(true);
+    setFramesError(null);
+    try {
+      const result = await selectShotFrameVersion(targetShotId, slot, version);
+      for (const updated of result.updated_shots ?? []) {
+        onShotSaved(updated);
+      }
+      if (result.shot) onShotSaved(result.shot);
+      if (activeShotIdRef.current !== targetShotId) return;
+      setMediaRefreshToken(Date.now());
+      await loadFrames(targetShotId);
+    } catch (err) {
+      if (activeShotIdRef.current !== targetShotId) return;
+      setFramesError(err instanceof Error ? err.message : `Failed switching to ${version}`);
+    } finally {
+      if (activeShotIdRef.current === targetShotId) setSelectingFrame(false);
     }
   }
 
@@ -582,25 +657,54 @@ export function ShotInspector({
                     first_frame → last_frame
                   </span>
                 </div>
-                <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
-                  <FrameBox
-                    label="First Frame"
-                    assetPath={shot.video?.first_frame}
-                    mode={mode}
-                    cacheBuster={mediaRefreshToken}
-                  />
-                  <div className="hidden items-center justify-center sm:flex">
+                <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[1fr_auto_1fr]">
+                  <div className="min-w-0">
+                    <FrameBox
+                      label="First Frame"
+                      assetPath={shot.video?.first_frame}
+                      mode={mode}
+                      cacheBuster={mediaRefreshToken}
+                    />
+                    {!isReadOnly && (
+                      <FrameHistoryStrip
+                        slot="first_frame"
+                        history={framesData?.first_frame}
+                        mode={mode}
+                        cacheBuster={mediaRefreshToken}
+                        busy={selectingFrame}
+                        onSelectVersion={(slot, version) => void handleSelectFrameVersion(slot, version)}
+                      />
+                    )}
+                  </div>
+                  <div className="hidden items-center justify-center self-center sm:flex">
                     <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[#232836] bg-[#151821] text-[#D4A351]">
                       <ArrowRight className="h-3.5 w-3.5" />
                     </div>
                   </div>
-                  <FrameBox
-                    label="Last Frame"
-                    assetPath={shot.video?.last_frame}
-                    mode={mode}
-                    cacheBuster={mediaRefreshToken}
-                  />
+                  <div className="min-w-0">
+                    <FrameBox
+                      label="Last Frame"
+                      assetPath={shot.video?.last_frame}
+                      mode={mode}
+                      cacheBuster={mediaRefreshToken}
+                    />
+                    {!isReadOnly && (
+                      <FrameHistoryStrip
+                        slot="last_frame"
+                        history={framesData?.last_frame}
+                        mode={mode}
+                        cacheBuster={mediaRefreshToken}
+                        busy={selectingFrame}
+                        onSelectVersion={(slot, version) => void handleSelectFrameVersion(slot, version)}
+                      />
+                    )}
+                  </div>
                 </div>
+                {framesError && (
+                  <div className="mt-2 rounded border border-rose-500/40 bg-rose-950/35 px-2.5 py-1.5 font-mono text-[10px] text-rose-200">
+                    {framesError}
+                  </div>
+                )}
                 {(shot.video?.first_frame || shot.video?.last_frame) &&
                   Array.isArray(shot.video?.reference_images) &&
                   shot.video.reference_images.filter(Boolean).length > 0 && (
@@ -680,9 +784,13 @@ export function ShotInspector({
                         }
                         onKeyframeSaved={(saved) => {
                           setMediaRefreshToken(Date.now());
+                          for (const updated of saved.updated_shots ?? []) {
+                            onShotSaved(updated);
+                          }
                           if (saved.shot) {
                             onShotSaved(saved.shot);
                           }
+                          void loadFrames(shot.shot_id);
                         }}
                       />
 
@@ -796,6 +904,16 @@ export function ShotInspector({
                             })}
                           </div>
                         </div>
+                      )}
+
+                      {selectedTake && (
+                        <TakePromptPanel
+                          take={selectedTake}
+                          currentPrompt={takesData?.current_prompt}
+                          globalPromptSuffix={globalPromptSuffix}
+                          mode={mode}
+                          onUsePrompt={isReadOnly ? undefined : handleUseTakePrompt}
+                        />
                       )}
 
                       {takesData?.latest_meta && (

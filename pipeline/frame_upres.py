@@ -39,7 +39,20 @@ except ImportError:  # pragma: no cover
     Image = None
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR = ROOT / "outputs"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.frame_store import FRAMES_DIR, save_frame_version  # noqa: E402
+from pipeline.episode import (  # noqa: E402
+    add_episode_argument,
+    default_episode_safe,
+    load_effective_manifest,
+    resolve_episode,
+)
+
+_DEFAULT_EPISODE = default_episode_safe()
+OUTPUTS_DIR = _DEFAULT_EPISODE.outputs_dir
+DEFAULT_MANIFEST_PATH = _DEFAULT_EPISODE.manifest_path
 PIPELINE_DIR = ROOT / "pipeline"
 REFS_SHOTS_DIR = ROOT / "refs" / "shots"
 
@@ -490,16 +503,42 @@ def extract_and_clean_frame(
             except OSError:
                 pass
 
-    try:
-        rel_to_outputs = preview_png.resolve().relative_to(outputs_dir.resolve()).as_posix()
-        preview_url = f"/media/outputs/{rel_to_outputs}"
-    except ValueError:
-        preview_url = None
+    preview_url = None
+    for base in (ROOT / "outputs", outputs_dir):
+        try:
+            preview_url = "/media/outputs/" + preview_png.resolve().relative_to(base.resolve()).as_posix()
+            break
+        except ValueError:
+            continue
 
     try:
         temp_path_rel = preview_png.resolve().relative_to(repo_root.resolve()).as_posix()
     except ValueError:
         temp_path_rel = str(preview_png)
+
+    generated_at = datetime.now(timezone.utc).isoformat()
+    try:
+        take_rel = resolved_video.resolve().relative_to(repo_root.resolve()).as_posix()
+    except ValueError:
+        take_rel = str(resolved_video)
+    take_match = re.search(r"_omni_(v\d+)\.mp4$", resolved_video.name, re.IGNORECASE)
+    provenance = {
+        "type": "clean_upres",
+        "take_path": take_rel,
+        "take": take_match.group(1).lower() if take_match else None,
+        "timestamp_sec": effective_timestamp,
+        "frame_index": int(frame_index) if frame_index is not None else None,
+        "prompt": effective_prompt,
+        "model": effective_model,
+        "generated_at": generated_at,
+    }
+    try:
+        preview_png.with_suffix(".json").write_text(
+            json.dumps(provenance, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
 
     return {
         "shot_id": shot_id,
@@ -512,7 +551,7 @@ def extract_and_clean_frame(
         "timestamp_sec": effective_timestamp,
         "frame_index": int(frame_index) if frame_index is not None else None,
         "dimensions": dims,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": generated_at,
     }
 
 
@@ -522,11 +561,15 @@ def save_cleaned_keyframe(
     temp_path: str | Path,
     slot: Literal["first_frame", "last_frame"],
     update_manifest: bool = True,
-    manifest_path: Path = PIPELINE_DIR / "manifest.json",
-    refs_shots_dir: Path = REFS_SHOTS_DIR,
+    manifest_path: Path = DEFAULT_MANIFEST_PATH,
+    frames_dir: Path = FRAMES_DIR,
     repo_root: Path = ROOT,
 ) -> dict[str, Any]:
-    """Copy a cleaned preview PNG to refs/shots/<shot_id>_<start|end>.png and optionally update manifest."""
+    """Store a cleaned preview PNG as a new keyframe version and optionally point the manifest at it.
+
+    Versions live in refs/frames/<shot>/<start|end>/ and are never overwritten. If the slot mirrors
+    another shot's frame (video.<slot>_from), the version is added to that shot and all mirrors update.
+    """
     if slot not in ("first_frame", "last_frame"):
         raise ValueError(f"Invalid slot '{slot}'. Expected 'first_frame' or 'last_frame'.")
 
@@ -539,36 +582,38 @@ def save_cleaned_keyframe(
     if not src.exists() or not src.is_file():
         raise FileNotFoundError(f"Cleaned preview image not found: {src}")
 
-    suffix = "start" if slot == "first_frame" else "end"
-    refs_shots_dir.mkdir(parents=True, exist_ok=True)
-    dest_png = refs_shots_dir / f"{shot_id}_{suffix}.png"
+    source: dict[str, Any] = {"type": "clean_upres"}
+    preview_meta = src.with_suffix(".json")
+    if preview_meta.exists():
+        try:
+            loaded = json.loads(preview_meta.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                source = loaded
+        except (OSError, json.JSONDecodeError):
+            pass
 
-    tmp_dst = dest_png.with_name(f".{dest_png.stem}.tmp{dest_png.suffix}")
-    try:
-        shutil.copy2(src, tmp_dst)
-        os.replace(tmp_dst, dest_png)
-    finally:
-        if tmp_dst.exists():
-            try:
-                tmp_dst.unlink()
-            except OSError:
-                pass
-
-    try:
-        dest_rel = dest_png.resolve().relative_to(repo_root.resolve()).as_posix()
-    except ValueError:
-        dest_rel = f"refs/shots/{dest_png.name}"
-
-    manifest_updated = False
-    if update_manifest and manifest_path.exists():
-        manifest_updated = update_manifest_keyframe(manifest_path, shot_id, slot, dest_rel)
+    saved = save_frame_version(
+        manifest_path=manifest_path,
+        shot_id=shot_id,
+        slot=slot,
+        src=src,
+        source=source,
+        update_manifest=update_manifest and manifest_path.exists(),
+        frames_dir=frames_dir,
+        repo_root=repo_root,
+    )
 
     return {
         "shot_id": shot_id,
         "slot": slot,
-        "path": dest_rel,
-        "media_url": f"/media/{dest_rel}",
-        "manifest_updated": manifest_updated,
+        "path": saved["path"],
+        "version": saved["version"],
+        "created": saved["created"],
+        "owner_shot": saved["owner_shot"],
+        "owner_slot": saved["owner_slot"],
+        "updated_slots": saved["updated_slots"],
+        "media_url": f"/media/{saved['path']}",
+        "manifest_updated": saved["manifest_updated"],
     }
 
 
@@ -587,7 +632,7 @@ def run_frame_upres(
     *,
     from_shot: str,
     to_shot: str,
-    manifest_path: Path = PIPELINE_DIR / "manifest.json",
+    manifest_path: Path = DEFAULT_MANIFEST_PATH,
     source_video: Path | None = None,
     time_spec: str | None = None,
     refs: list[str] | None = None,
@@ -596,17 +641,20 @@ def run_frame_upres(
     image_size: str = DEFAULT_IMAGE_SIZE,
     update_manifest: bool = False,
     dry_run: bool = False,
+    outputs_dir: Path | None = None,
+    frames_dir: Path | None = None,
 ) -> dict:
     """Extract raw frame from from_shot, upres via Nano Banana, save PNG + JSON sidecar."""
     manifest = {}
     if manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = load_effective_manifest(manifest_path)
     global_prompt_suffix = (manifest.get("global_prompt_suffix") or "").strip()
+    effective_outputs = outputs_dir if outputs_dir is not None else OUTPUTS_DIR
 
     resolved_video = (
         source_video.resolve()
         if source_video is not None
-        else (OUTPUTS_DIR / from_shot / "video" / f"{from_shot}_omni.mp4").resolve()
+        else (effective_outputs / from_shot / "video" / f"{from_shot}_omni.mp4").resolve()
     )
     if not resolved_video.exists():
         raise FileNotFoundError(
@@ -672,14 +720,33 @@ def run_frame_upres(
 
     out_rel = to_repo_posix(out_png)
     manifest_updated = False
+    frame_version: dict | None = None
     if update_manifest:
         if not manifest_path.exists():
             print(f"[WARN] Manifest not found ({manifest_path}); skipping --update-manifest")
         else:
-            manifest_updated = update_manifest_first_frame(manifest_path, to_shot, out_rel)
-            if manifest_updated:
-                print(f"[MANIFEST] Updated {to_shot}.video.first_frame -> {out_rel}")
-            else:
+            try:
+                frame_version = save_frame_version(
+                    manifest_path=manifest_path,
+                    shot_id=to_shot,
+                    slot="first_frame",
+                    src=out_png,
+                    source={
+                        "type": "frame_upres_cli",
+                        "from_shot": from_shot,
+                        "source_video": to_repo_posix(resolved_video),
+                        "extract_time": time_spec if time_spec else f"sseof:{DEFAULT_LAST_FRAME_OFFSET}",
+                        "model": model,
+                        "prompt": prompt,
+                    },
+                    frames_dir=frames_dir if frames_dir is not None else FRAMES_DIR,
+                )
+                manifest_updated = bool(frame_version.get("manifest_updated"))
+                print(
+                    f"[MANIFEST] {to_shot}.video.first_frame -> {frame_version['path']} "
+                    f"({frame_version['version']})"
+                )
+            except KeyError:
                 print(
                     f"[WARN] Shot '{to_shot}' not found in {manifest_path}; "
                     f"skipped --update-manifest (saved image at {out_rel})"
@@ -710,6 +777,7 @@ def run_frame_upres(
         "global_prompt_suffix": global_prompt_suffix,
         "prompt": prompt,
         "manifest_updated": manifest_updated,
+        "frame_version": frame_version["path"] if frame_version else None,
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
     sidecar_json.write_text(
@@ -751,9 +819,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--manifest",
-        default=str(PIPELINE_DIR / "manifest.json"),
-        help="Path to pipeline/manifest.json",
+        default=None,
+        help="Path to manifest.json (default: the selected episode's manifest)",
     )
+    add_episode_argument(parser)
     parser.add_argument(
         "--source-video",
         default=None,
@@ -778,7 +847,7 @@ def main() -> int:
     parser.add_argument(
         "--update-manifest",
         action="store_true",
-        help="Update <to_shot>.video.first_frame in manifest.json to refs/shots/<to_shot>_start.png",
+        help="Store the result as a new <to_shot> start-frame version and point video.first_frame at it",
     )
     parser.add_argument(
         "--dry-run",
@@ -788,10 +857,11 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        episode = resolve_episode(args.episode)
         run_frame_upres(
             from_shot=args.from_shot,
             to_shot=args.to_shot,
-            manifest_path=Path(args.manifest),
+            manifest_path=Path(args.manifest) if args.manifest else episode.manifest_path,
             source_video=Path(args.source_video) if args.source_video else None,
             time_spec=args.time_spec,
             refs=args.refs,
@@ -800,6 +870,8 @@ def main() -> int:
             image_size=args.image_size,
             update_manifest=args.update_manifest,
             dry_run=args.dry_run,
+            outputs_dir=episode.outputs_dir,
+            frames_dir=episode.frames_dir,
         )
         return 0
     except Exception as exc:

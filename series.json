@@ -1,0 +1,12 @@
+{
+  "series_title": "Chronicles of Hastinapur",
+  "default_episode": "ep01_eye_of_the_bird",
+  "voices": {
+    "Narrator": "Bright, confident, upbeat 11-year-old storyteller voice in a warm animated-adventure tone, clear and playful without sounding rushed.",
+    "Guru Drona": "Warm, resonant elderly mentor voice, calm, measured, and authoritative with gentle gravity.",
+    "Yudhishthira": "Calm, warm 14-year-old boy's voice, clear medium-high tenor pitch, gentle and measured cadence, crisp articulation, close-mic dry recording with no reverb or echo.",
+    "Bhima": "Warm, full-bodied older-teen boy's voice with a smooth, lower-medium pitch, clear chest resonance, upbeat friendly energy, and crisp close-mic delivery.",
+    "Arjuna": "Calm, quiet, deeply focused young prince's voice, steady, composed, and serene."
+  },
+  "global_prompt_suffix": "All characters have completely smooth, plain, bare, unmarked foreheads with clear skin."
+}

@@ -5,23 +5,23 @@ window.__PORTFOLIO_DATA__ = {
   "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
   "repo_url": "https://github.com/seemarichin/dronas-archery-lesson",
   "global_prompt_suffix": "All characters have completely smooth, plain, bare, unmarked foreheads with clear skin.",
-  "generated_at": "2027-01-01T22:47:58.744778+00:00",
+  "generated_at": "2027-01-02T06:24:25.126230+00:00",
   "stats": {
     "shot_count": 20,
     "active_takes": 20,
-    "runtime_sec": 114.13,
+    "runtime_sec": 113.9,
     "turnaround_count": 29,
     "style_exploration_count": 2,
-    "raw_images_mb": 134.19,
-    "optimized_images_mb": 5.97,
+    "raw_images_mb": 149.41,
+    "optimized_images_mb": 6.56,
     "image_savings_pct": 95.6
   },
   "featured_video": {
     "included": true,
     "path": "assets/video/hastinapur_master_1280x720.mp4",
     "filename": "hastinapur_master_1280x720.mp4",
-    "size_mb": 46.87,
-    "duration_sec": 114.13,
+    "size_mb": 46.81,
+    "duration_sec": 113.9,
     "resolution": "1280x720",
     "fps": 30,
     "crossfade_sec": 0.12,
@@ -49,6 +49,7 @@ window.__PORTFOLIO_DATA__ = {
       {
         "shot_id": "sh008_5",
         "take": "v006",
+        "media_type": "video",
         "model_label": "Gemini Omni 1.2 Flash",
         "status_badge": "TAKE v006 · OMNI",
         "is_active": false,
@@ -62,6 +63,7 @@ window.__PORTFOLIO_DATA__ = {
       {
         "shot_id": "sh008_5",
         "take": "v007",
+        "media_type": "video",
         "model_label": "Seedance (Approved Take)",
         "status_badge": "TAKE v007 · SEEDANCE · ACTIVE",
         "is_active": true,
@@ -82,6 +84,7 @@ window.__PORTFOLIO_DATA__ = {
       {
         "shot_id": "sh011",
         "take": "v024",
+        "media_type": "video",
         "model_label": "Before — Original Take v024",
         "status_badge": "TAKE v024 · BEFORE EDIT",
         "is_active": false,
@@ -95,6 +98,7 @@ window.__PORTFOLIO_DATA__ = {
       {
         "shot_id": "sh011",
         "take": "v025",
+        "media_type": "video",
         "model_label": "After — Omni Video Edit v025",
         "status_badge": "TAKE v025 · OMNI EDIT · ACTIVE",
         "is_active": true,
@@ -205,7 +209,7 @@ window.__PORTFOLIO_DATA__ = {
       "role": "Automated Pipeline Verification",
       "summary": "Fast offline test suite locking down duration clamping, cost estimation, take versioning, manifest schema validation, Comfy node patching, keyframe cleaning, and FFmpeg assembly.",
       "highlights": [
-        "73+ automated tests",
+        "92+ automated tests",
         "Mocked API & real FFmpeg integration checks",
         "Zero paid API calls during CI"
       ]
@@ -430,7 +434,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Bright, confident, upbeat 11-year-old storyteller voice in a warm animated-adventure tone, clear and playful without sounding rushed.",
       "audio_notes": "VO intentionally coupled with native wind, temple bell, and resolved bansuri/dhol phrase in Omni.",
       "notes": "Establishing aerial; scale & lighting foundation.",
-      "first_frame": "assets/refs/environments/hastinapur_sunrise.webp",
+      "first_frame": "assets/shots/sh002_start_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v003",
@@ -457,8 +461,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Bright, confident, upbeat 11-year-old storyteller voice in a warm animated-adventure tone, clear and playful without sounding rushed.",
       "audio_notes": "VO intentionally coupled with native shimmering chime whoosh, faint breeze, and subtle flute hold in Omni.",
       "notes": "UI framing: character intro card. Clean negative space on left for title overlay.",
-      "first_frame": "assets/refs/characters/yudhishthira_hero_pose.webp",
-      "last_frame": "assets/shots/sh003_end.webp",
+      "first_frame": "assets/shots/sh003_start_v001.webp",
+      "last_frame": "assets/shots/sh003_end_v001.webp",
       "active_take": {
         "take": "v005",
         "approved": false,
@@ -484,7 +488,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Bright, confident, upbeat 11-year-old storyteller voice in a warm animated-adventure tone, clear and playful without sounding rushed.",
       "audio_notes": "VO intentionally coupled with native deep warm wooden drum thump, subtle whoosh, and faint breeze in Omni.",
       "notes": "UI framing: character intro card. Clean negative space on left for title overlay.",
-      "first_frame": "assets/refs/characters/bhima_hero_pose.webp",
+      "first_frame": "assets/shots/sh004_start_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v003",
@@ -511,8 +515,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Calm, quiet, deeply focused young prince's voice, steady, composed, and serene.",
       "audio_notes": "Arjuna speaks his own intro line on camera over a subtle chime whoosh, faint breeze, and flute hold.",
       "notes": "UI framing: character intro card. Clean negative space on left for title overlay.",
-      "first_frame": "assets/shots/sh005_start.webp",
-      "last_frame": "assets/shots/sh005_end.webp",
+      "first_frame": "assets/shots/sh005_start_v001.webp",
+      "last_frame": "assets/shots/sh005_end_v001.webp",
       "active_take": {
         "take": "v006",
         "approved": false,
@@ -538,7 +542,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Bright, confident, upbeat 11-year-old storyteller voice in a warm animated-adventure tone, clear and playful without sounding rushed.",
       "audio_notes": "VO intentionally coupled with native quick airy dual whoosh, light energetic chime, and faint breeze in Omni.",
       "notes": "UI framing: dual character intro card. Clean negative space on left for title overlay.",
-      "first_frame": "assets/refs/characters/nakula_sahadeva_hero_pose.webp",
+      "first_frame": "assets/shots/sh006_start_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v001",
@@ -565,7 +569,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Bright, confident, upbeat 11-year-old storyteller voice in a warm animated-adventure tone, clear and playful without sounding rushed.",
       "audio_notes": "VO intentionally coupled with native warm flute swell, soft shimmering chime, and faint forest breeze in Omni.",
       "notes": "Episode 1 title card transition using episode_1_title.jpeg as the starting frame.",
-      "first_frame": "assets/refs/motion_graphics/episode_1_title.webp",
+      "first_frame": "assets/shots/sh007_start_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v002",
@@ -580,7 +584,7 @@ window.__PORTFOLIO_DATA__ = {
       "shot_id": "sh008",
       "sequence_order": 7,
       "title": "Kingdom Establishing & Aerial Glide (Hastinapur)",
-      "category": "title_cards",
+      "category": "action",
       "timecode": "00:32 - 00:40",
       "speaker": "",
       "dialogue": "",
@@ -592,7 +596,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "",
       "audio_notes": "No dialogue or VO. Soft rushing morning wind, a distant temple bell chime, and a bamboo flute and dhol phrase resolving on a decisive drum hit.",
       "notes": "Establishing aerial using episode_1_establishing.jpeg as the starting frame. Spatial continuity pass.",
-      "first_frame": "assets/refs/motion_graphics/episode_1_establishing.webp",
+      "first_frame": "assets/shots/sh008_start_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v004",
@@ -619,8 +623,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Warm, resonant elderly mentor voice, calm, measured, and authoritative with gentle gravity.",
       "audio_notes": "Guru Drona's introductory line coupled with soft birdsong, gentle forest breeze, and rustling leaves.",
       "notes": "5s locked-off wide shot introducing the seated clearing beat before the archery lineup (sh009). Set video.first_frame once the starting frame image is placed in refs/shots/.",
-      "first_frame": "assets/shots/sh008_5_start.webp",
-      "last_frame": "assets/shots/sh008_5_end.webp",
+      "first_frame": "assets/shots/sh008_5_start_v001.webp",
+      "last_frame": "assets/shots/sh008_5_end_v001.webp",
       "active_take": {
         "take": "v007",
         "approved": true,
@@ -646,8 +650,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Warm, resonant elderly mentor voice, calm, measured, and authoritative with gentle gravity.",
       "audio_notes": "Guru Drona's line coupled with soft morning birdsong, gentle rustling leaves, and faint wooden creak of taut bowstrings.",
       "notes": "Backlit golden-hour wide silhouette start frame pushing smoothly into the zoomed-in carved wooden bird end frame.",
-      "first_frame": "assets/shots/sh009_start_2.webp",
-      "last_frame": "assets/shots/sh009_end.webp",
+      "first_frame": "assets/shots/sh009_start_v001.webp",
+      "last_frame": "assets/shots/sh009_end_v001.webp",
       "active_take": {
         "take": "v010",
         "approved": false,
@@ -673,8 +677,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "",
       "audio_notes": "8s continuous two-beat dialogue shot; Yudhishthira speaks first (0–4s) as Drona enters, then Drona replies (4–8s) as the camera pushes in to Yudhishthira's reaction.",
       "notes": "Merged sh011 + sh012 into one continuous 8s take (sh011_start.png -> sh012_end_2.jpeg) for seamless lighting, motion, and performance continuity.",
-      "first_frame": "assets/shots/sh011_start.webp",
-      "last_frame": "assets/shots/sh012_end_2.webp",
+      "first_frame": "assets/shots/sh011_start_v001.webp",
+      "last_frame": "assets/shots/sh011_end_v001.webp",
       "active_take": {
         "take": "v025",
         "approved": true,
@@ -700,8 +704,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "",
       "audio_notes": "9s continuous locked-off two-beat dialogue shot; Bhima speaks first (0–5.5s), brief pause, then Drona speaks 'Lower your bow, Bhima.' and lowers Bhima's confidence.",
       "notes": "Merged sh013 + sh014 into one continuous 9s take (sh013_start.png -> sh014_end.png) for seamless lighting, motion, and performance continuity.",
-      "first_frame": "assets/shots/sh012_start.webp",
-      "last_frame": "assets/shots/sh014_end.webp",
+      "first_frame": "assets/shots/sh012_start_v001.webp",
+      "last_frame": "assets/shots/sh012_end_v001.webp",
       "active_take": {
         "take": "v026",
         "approved": false,
@@ -727,8 +731,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "",
       "audio_notes": "Three-beat dialogue sequence coupled with soft birdsong, rustling leaves, and gentle footsteps on the forest floor.",
       "notes": "Locked-off shot using sh015_start; first twin gets 'and the bird!', second twin gets only 'Oh! And I see a little butterfly!' (off-screen/suggestive).",
-      "first_frame": "assets/shots/sh015_start.webp",
-      "last_frame": "assets/shots/sh015_end.webp",
+      "first_frame": "assets/shots/sh015_start_v001.webp",
+      "last_frame": "assets/shots/sh015_end_v001.webp",
       "active_take": {
         "take": "v004",
         "approved": false,
@@ -754,8 +758,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Warm, resonant elderly mentor voice, calm, measured, and authoritative with gentle gravity.",
       "audio_notes": "Quiet hushed morning birdsong and faint rustling leaves under Drona's question.",
       "notes": "6s start-to-end camera transition focusing on Drona. Middle reference frame exists on disk as refs/shots/sh016_mid.png (not passed in reference_images due to Omni warn-and-strip when first_frame/last_frame are pinned).",
-      "first_frame": "assets/shots/sh015_end.webp",
-      "last_frame": "assets/shots/sh016_end.webp",
+      "first_frame": "assets/shots/sh015_end_v001.webp",
+      "last_frame": "assets/shots/sh016_end_v001.webp",
       "active_take": {
         "take": "v001",
         "approved": false,
@@ -781,7 +785,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Calm, quiet, deeply focused young prince's voice, steady, composed, and serene.",
       "audio_notes": "Ambient forest sounds fade to near stillness beneath Arjuna's line.",
       "notes": "8s locked-off tight medium close-up using sh017_start.jpeg; zero blinking and unwavering focus on the bird's right eye.",
-      "first_frame": "assets/shots/sh017_start_2.webp",
+      "first_frame": "assets/shots/sh017_start_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v002",
@@ -808,7 +812,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Warm, resonant elderly mentor voice, calm, measured, and authoritative with gentle gravity.",
       "audio_notes": "Near silence with a single warm, soft bamboo flute note rising gently beneath Drona's whispered command.",
       "notes": "4s locked-off medium close-up using sh018_start.jpeg; subtle proud nod and whispered 'Then shoot.' cueing the arrow release.",
-      "first_frame": "assets/shots/sh018_start.webp",
+      "first_frame": "assets/shots/sh018_start_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v001",
@@ -835,8 +839,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "",
       "audio_notes": "SFX only (no dialogue). Gentle morning forest ambience fading into a quiet tense hush, subtle wooden creak of the taut bowstring, and a soft calm breath.",
       "notes": "4s smooth push-in from wide heroic stance (sh018_5_start.jpeg) into Arjuna's locked focus before arrow release.",
-      "first_frame": "assets/shots/sh018_5_start.webp",
-      "last_frame": "assets/shots/sh019_start.webp",
+      "first_frame": "assets/shots/sh018_5_start_v001.webp",
+      "last_frame": "assets/shots/sh018_5_end_v001.webp",
       "active_take": {
         "take": "v006",
         "approved": false,
@@ -862,8 +866,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "",
       "audio_notes": "SFX only (no dialogue). Ambient stillness broken by a crisp bowstring twang and sharp arrow whoosh off-screen.",
       "notes": "4s locked-off tight medium close-up using sh019_start.png; subtle hair-strand recoil ripple on the forehead at release sells the bowstring snap.",
-      "first_frame": "assets/shots/sh019_start.webp",
-      "last_frame": "assets/shots/sh019_end.webp",
+      "first_frame": "assets/shots/sh018_5_end_v001.webp",
+      "last_frame": "assets/shots/sh019_end_v001.webp",
       "active_take": {
         "take": "v023",
         "approved": false,
@@ -890,7 +894,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "",
       "audio_notes": "SFX & score only (no dialogue). Atmospheric near-silence with a deep, smooth slow-motion air whoosh and a subtle tense bamboo flute swell building toward impact.",
       "notes": "4s slow-motion side-tracking shot using sh020_start.jpeg; arrow tracks left-to-right into the upcoming wooden-bird impact.",
-      "first_frame": "assets/shots/sh020_start.webp",
+      "first_frame": "assets/shots/sh020_start_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v001",
@@ -917,8 +921,8 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "",
       "audio_notes": "SFX only (no dialogue). Tense brief hush broken by a sharp wooden crack/thwack on impact, splintering wood debris, and rustling leaves.",
       "notes": "4s locked-off start-to-end impact shot using sh021_start.jpeg and sh021_end.jpeg.",
-      "first_frame": "assets/shots/sh021_start.webp",
-      "last_frame": "assets/shots/sh021_end.webp",
+      "first_frame": "assets/shots/sh021_start_v001.webp",
+      "last_frame": "assets/shots/sh021_end_v001.webp",
       "active_take": {
         "take": "v001",
         "approved": false,
@@ -944,7 +948,7 @@ window.__PORTFOLIO_DATA__ = {
       "voice_direction": "Bright, confident, upbeat 11-year-old storyteller voice in a warm animated-adventure tone, clear and playful without sounding rushed.",
       "audio_notes": "Soft resonant twang fading into muffled dreamy slow-motion silence, gentle morning breeze, and a warm bamboo flute chord swelling underneath; flute melody and shimmering ambience continue through the 10-second tail for rolling end credits.",
       "notes": "15s ultra slow-motion closing shot using sh022_start.png; original prompt verbatim.",
-      "first_frame": "assets/shots/sh021_end.webp",
+      "first_frame": "assets/shots/sh021_end_v001.webp",
       "last_frame": null,
       "active_take": {
         "take": "v003",

@@ -27,7 +27,12 @@ except ImportError:  # pragma: no cover - optional convenience when .env is used
     load_dotenv = None
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR = ROOT / "outputs"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.episode import add_episode_argument, default_episode_safe, resolve_episode  # noqa: E402
+
+OUTPUTS_DIR = default_episode_safe().outputs_dir
 PIPELINE_DIR = ROOT / "pipeline"
 
 DEFAULT_MODEL = "gemini-omni-1.2-flash"
@@ -723,7 +728,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Gemini Omni 1.2 Flash video worker (defaults to --dry-run; pass --live to call the paid API)."
     )
-    parser.add_argument("--manifest", default=str(PIPELINE_DIR / "manifest.json"), help="Path to manifest.json")
+    parser.add_argument("--manifest", default=None, help="Path to manifest.json (default: the selected episode's manifest)")
+    add_episode_argument(parser)
     parser.add_argument("--shot", help="Optional single shot_id to run (e.g. sh010)")
     parser.add_argument(
         "--force",
@@ -760,7 +766,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    manifest_path = Path(args.manifest)
+    episode = resolve_episode(args.episode)
+    manifest_path = Path(args.manifest) if args.manifest else episode.manifest_path
+    outputs_dir = episode.outputs_dir
     if not manifest_path.exists():
         print(f"[ERR ] Manifest not found: {manifest_path}", file=sys.stderr)
         return 1
@@ -782,7 +790,7 @@ def main(argv: list[str] | None = None) -> int:
     for shot in shots:
         result = process_shot_video(
             shot=shot,
-            outputs_dir=OUTPUTS_DIR,
+            outputs_dir=outputs_dir,
             live=args.live,
             force=args.force,
             model=args.model,
@@ -798,7 +806,7 @@ def main(argv: list[str] | None = None) -> int:
                 sys.path.insert(0, str(ROOT))
             from pipeline.comfy_worker import ensure_upscaled_1080p
 
-            shot_dir = OUTPUTS_DIR / shot_id
+            shot_dir = outputs_dir / shot_id
             upres_res = ensure_upscaled_1080p(
                 f"video/{shot_id}_omni.mp4",
                 shot_id=shot_id,

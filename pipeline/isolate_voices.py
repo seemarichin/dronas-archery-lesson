@@ -45,9 +45,15 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR = ROOT / "outputs"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.episode import add_episode_argument, default_episode_safe, resolve_episode  # noqa: E402
+
+_DEFAULT_EPISODE = default_episode_safe()
+OUTPUTS_DIR = _DEFAULT_EPISODE.outputs_dir
 PIPELINE_DIR = ROOT / "pipeline"
-REFS_AUDIO_DIR = ROOT / "refs" / "audio"
+REFS_AUDIO_DIR = _DEFAULT_EPISODE.audio_dir
 
 DEFAULT_MODEL = "htdemucs"
 EXTRACT_SAMPLE_RATE = 44100
@@ -250,7 +256,7 @@ def isolate_shot_voice(
     device: str | None = None,
     force: bool = False,
     update_manifest: bool = False,
-    manifest_path: Path = PIPELINE_DIR / "manifest.json",
+    manifest_path: Path = _DEFAULT_EPISODE.manifest_path,
     repo_root: Path = ROOT,
 ) -> dict[str, Any]:
     """Isolate vocals.wav and no_vocals.wav for one shot into refs/audio/<shot_id>/."""
@@ -343,9 +349,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--manifest",
-        default=str(PIPELINE_DIR / "manifest.json"),
-        help="Path to pipeline/manifest.json",
+        default=None,
+        help="Path to manifest.json (default: the selected episode's manifest)",
     )
+    add_episode_argument(parser)
     parser.add_argument(
         "--shot",
         help="Optional single shot_id to isolate (e.g. sh012)",
@@ -392,7 +399,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {msg}", file=sys.stderr)
         return 1
 
-    manifest_path = Path(args.manifest)
+    episode = resolve_episode(args.episode)
+    manifest_path = Path(args.manifest) if args.manifest else episode.manifest_path
+    refs_audio_dir = episode.audio_dir
+    outputs_dir = episode.outputs_dir
 
     # Standalone --input mode
     if args.input_path:
@@ -404,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
             res = isolate_shot_voice(
                 shot_id=shot_id,
                 source_media=src_path,
-                refs_audio_dir=REFS_AUDIO_DIR,
+                refs_audio_dir=refs_audio_dir,
                 model=args.model,
                 device=args.device,
                 force=args.force,
@@ -446,12 +456,12 @@ def main(argv: list[str] | None = None) -> int:
 
     for shot in target_shots:
         shot_id = str(shot["shot_id"])
-        source_mp4 = OUTPUTS_DIR / shot_id / "video" / f"{shot_id}_omni.mp4"
+        source_mp4 = outputs_dir / shot_id / "video" / f"{shot_id}_omni.mp4"
         try:
             res = isolate_shot_voice(
                 shot_id=shot_id,
                 source_media=source_mp4,
-                refs_audio_dir=REFS_AUDIO_DIR,
+                refs_audio_dir=refs_audio_dir,
                 model=args.model,
                 device=args.device,
                 force=args.force,

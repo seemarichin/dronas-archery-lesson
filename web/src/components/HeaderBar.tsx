@@ -1,5 +1,5 @@
-import { Film, RefreshCw, Search, Wifi, WifiOff } from "lucide-react";
-import type { AppMode, ShotFilter } from "../types";
+import { ChevronDown, Film, Loader2, RefreshCw, Search, Wifi, WifiOff } from "lucide-react";
+import type { AppMode, EpisodesResponse, ShotFilter } from "../types";
 
 interface HeaderBarProps {
   mode: AppMode;
@@ -10,6 +10,9 @@ interface HeaderBarProps {
   filterCounts: Record<ShotFilter, number>;
   searchQuery: string;
   isLoading: boolean;
+  episodes?: EpisodesResponse | null;
+  switchingEpisode?: boolean;
+  onEpisodeChange?: (episodeId: string) => void;
   onFilterChange: (filter: ShotFilter) => void;
   onSearchChange: (q: string) => void;
   onReload: () => void;
@@ -32,10 +35,20 @@ export function HeaderBar({
   filterCounts,
   searchQuery,
   isLoading,
+  episodes,
+  switchingEpisode = false,
+  onEpisodeChange,
   onFilterChange,
   onSearchChange,
   onReload,
 }: HeaderBarProps) {
+  const seriesTitle = episodes?.series_title || "Chronicles of Hastinapur";
+  const episodeList = episodes?.episodes ?? [];
+  const activeEpisode = episodeList.find((e) => e.id === episodes?.active);
+  const episodeLabel = (e: { number?: number | null; title: string }) =>
+    `${typeof e.number === "number" ? `Ep ${e.number}: ` : ""}${e.title}`;
+  const canSwitch = mode === "live" && Boolean(onEpisodeChange) && episodeList.length > 0;
+
   return (
     <header className="sticky top-0 z-30 border-b border-[#232836] bg-[#0E1015]/95 backdrop-blur-md">
       <div className="mx-auto max-w-[1600px] px-4 py-3.5 sm:px-6 lg:px-8">
@@ -48,15 +61,40 @@ export function HeaderBar({
             <div>
               <div className="flex flex-wrap items-baseline gap-2">
                 <h1 className="text-sm font-semibold tracking-tight text-[#F3F4F8] sm:text-base">
-                  Chronicles of Hastinapur
+                  {seriesTitle}
                 </h1>
                 <span className="hidden text-[#3E465B] sm:inline">—</span>
-                <span className="text-xs font-medium text-[#D4A351] sm:text-sm">
-                  Ep 1: The Eye of the Bird
-                </span>
+                {canSwitch ? (
+                  <label className="relative inline-flex items-center">
+                    <span className="sr-only">Episode</span>
+                    <select
+                      value={episodes?.active ?? ""}
+                      disabled={switchingEpisode || isLoading}
+                      onChange={(e) => onEpisodeChange?.(e.target.value)}
+                      title="Switch episode (manifest, takes, frames, and runs)"
+                      className="cursor-pointer appearance-none rounded border border-transparent bg-transparent py-0.5 pl-1 pr-5 text-xs font-medium text-[#D4A351] transition hover:border-[#D4A351]/40 focus:border-[#D4A351]/60 focus:outline-none disabled:opacity-60 sm:text-sm"
+                    >
+                      {!activeEpisode && <option value="">Select episode…</option>}
+                      {episodeList.map((ep) => (
+                        <option key={ep.id} value={ep.id} className="bg-[#151821] text-[#E6E8EE]">
+                          {episodeLabel(ep)}
+                        </option>
+                      ))}
+                    </select>
+                    {switchingEpisode ? (
+                      <Loader2 className="pointer-events-none absolute right-0.5 h-3 w-3 animate-spin text-[#D4A351]" />
+                    ) : (
+                      <ChevronDown className="pointer-events-none absolute right-0.5 h-3 w-3 text-[#D4A351]" />
+                    )}
+                  </label>
+                ) : (
+                  <span className="text-xs font-medium text-[#D4A351] sm:text-sm">
+                    {activeEpisode ? episodeLabel(activeEpisode) : "Ep 1: The Eye of the Bird"}
+                  </span>
+                )}
               </div>
               <p className="font-mono text-[11px] tracking-wide text-[#7E879E]">
-                SHOT PIPELINE INSPECTOR · GEMINI OMNI + F5-TTS
+                SHOT PIPELINE INSPECTOR · GEMINI OMNI
               </p>
             </div>
           </div>

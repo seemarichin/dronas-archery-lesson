@@ -1,0 +1,113 @@
+{
+  "episode_label": "Episode 1: The Eye of the Bird",
+  "page_title": "Chronicles of Hastinapur — Ep 1: The Eye of the Bird | Production Portfolio",
+  "subtitle": "AI-Assisted 3D Animated Short · Production Portfolio & Technical Lookbook",
+  "featured_video": "hastinapur_master_1280x720.mp4",
+  "poster_candidates": [
+    "refs/motion_graphics/episode_1_title.jpeg",
+    "refs/environments/hastinapur_sunrise.jpeg"
+  ],
+  "model_comparison": {
+    "shot_id": "sh008_5",
+    "title": "Hybrid Model Fallback: 6-Character Ensemble Wide Shot (sh008_5)",
+    "caption": "Gemini Omni 1.2 Flash handled {shot_count_minus_one} of {shot_count} single- and two-character shots cleanly with fast iteration and native voice/foley, while wide ensemble framing with six small faces introduced subtle facial drift. Because the pipeline tracks takes as model-agnostic versioned assets, dropping a Seedance render in as take v007 flowed straight into active approval and FFmpeg assembly with zero code changes.",
+    "items": [
+      {
+        "take": "v006",
+        "model_label": "Gemini Omni 1.2 Flash",
+        "status_badge": "TAKE v006 · OMNI",
+        "is_active": false,
+        "src": "sh008_5/video/takes/sh008_5_omni_v006.mp4",
+        "dest_stem": "sh008_5_v006_omni",
+        "poster_sec": 1.5,
+        "notes": "With six small simultaneous faces in a wide frame, Omni shifts toward flatter 2D-like shading and introduces subtle eye and mouth drift on the seated princes."
+      },
+      {
+        "take": "v007",
+        "model_label": "Seedance (Approved Take)",
+        "status_badge": "TAKE v007 · SEEDANCE · ACTIVE",
+        "is_active": true,
+        "src": "sh008_5/video/takes/sh008_5_omni_v007.mp4",
+        "dest_stem": "sh008_5_v007_seedance",
+        "poster_sec": 1.5,
+        "notes": "Seedance preserves consistent 3D volumetric facial proportions, natural eye-lines, and atmospheric sunbeam depth across all six characters—imported directly as v007 with zero pipeline changes."
+      }
+    ]
+  },
+  "video_edit_comparison": {
+    "shot_id": "sh011",
+    "title": "Surgical Video-to-Video Cleanup: Off-Screen Entrance Artifact Removal (sh011)",
+    "caption": "On most shots, 'Clean & Upres Frame' removes unwanted forehead markings on first_frame and last_frame before generation. On sh011 (take v024), however, Guru Drona is completely off-screen in first_frame and turns into side profile in last_frame with the center of his forehead hidden from camera—so keyframe cleanup could not constrain his entrance, and Omni hallucinated a tilak as he walked in. Rather than discarding an approved 8s two-character performance, we ran a turn-by-turn Gemini Omni video edit (previous_interaction_id, ~$0.56 at 720p) to remove the forehead marking in-place and losslessly muxed v024's original dialogue audio onto take v025.",
+    "items": [
+      {
+        "take": "v024",
+        "model_label": "Before — Original Take v024",
+        "status_badge": "TAKE v024 · BEFORE EDIT",
+        "is_active": false,
+        "src": "sh011/video/takes/sh011_omni_v024.mp4",
+        "dest_stem": "sh011_v024_before_edit",
+        "poster_sec": 2.0,
+        "notes": "Guru Drona walks in from off-screen left at 0:01 with a hallucinated forehead tilak, then turns into side profile by last_frame where his forehead center is hidden—preventing keyframe-based 'Clean & Upres Frame' cleanup."
+      },
+      {
+        "take": "v025",
+        "model_label": "After — Omni Video Edit v025",
+        "status_badge": "TAKE v025 · OMNI EDIT · ACTIVE",
+        "is_active": true,
+        "src": "sh011/video/takes/sh011_omni_v025.mp4",
+        "dest_stem": "sh011_v025_omni_edit",
+        "poster_sec": 2.0,
+        "notes": "Turn-by-turn Gemini Omni video edit (via previous_interaction_id) cleanly removes Drona's forehead tilak across his entire entrance while preserving the exact two-character acting, camera push-in, and lossless v024 audio."
+      }
+    ]
+  },
+  "biomechanics_workflow": {
+    "shot_id": "sh019",
+    "title": "Biomechanics-Driven Motion Prompting: Live-Action Archery Reference (sh019)",
+    "caption": "To avoid generic AI motion on Arjuna's arrow release (sh019), I studied live-action archery reference footage to break down the physical timing—crisp finger release, locked bow arm, straight-back jawline recoil, and the face relaxing as the arrow clears—and translated those beats directly into the shot prompt. Take v023 tightens the match to the reference: an immediate release from the anchor and only a subtle temple-hair flutter instead of an exaggerated hair ripple.",
+    "reference": {
+      "src": "refs/shots/archer_ref.gif",
+      "dest_stem": "sh019_archer_ref",
+      "model_label": "Live-Action Archery Reference",
+      "status_badge": "LIVE-ACTION REF · BIOMECHANICS STUDY",
+      "poster_sec": 1.2,
+      "notes": "Recurve archery reference studied to isolate the physical release mechanics: squinted anchor, crisp finger release, locked bow arm, straight-back jawline follow-through, and the face relaxing as the arrow clears."
+    },
+    "take": {
+      "take": "v023",
+      "model_label": "Gemini Omni 1.2 Flash (Approved Take)",
+      "status_badge": "TAKE v023 · OMNI · ACTIVE",
+      "is_active": true,
+      "src": "sh019/video/takes/sh019_omni_v023.mp4",
+      "dest_stem": "sh019_v023_omni",
+      "poster_sec": 0.0,
+      "notes": "Pinned between sh019_start.png and sh019_end.png, Omni releases straight from the squinted anchor, recoils the drawing hand back along the jaw, relaxes the face as the arrow clears, and keeps the bow arm locked, with only a slight temple-hair flutter and native bowstring twang foley."
+    },
+    "beats": [
+      {
+        "step": "01 · IMMEDIATE RELEASE",
+        "title": "Squinted Anchor & Finger Snap",
+        "observation": "Release fires straight from the locked, squinted anchor with no extra hold.",
+        "prompt_clause": "“Starting directly from his locked, squinted full-draw pose, Arjuna releases immediately: with a sudden, crisp motion, his drawing fingers snap open cleanly…”"
+      },
+      {
+        "step": "02 · LOCKED BOW ARM",
+        "title": "Clean Arrow Exit",
+        "observation": "Arrow clears the frame while the bow arm and head stay steady on target.",
+        "prompt_clause": "“The bowstring snaps forward with a brief vibration, and the arrow fires straight off the upper-right edge of the frame at full speed… His left arm and empty wooden bow hold completely rock-steady and his head remains steady on the target.”"
+      },
+      {
+        "step": "03 · JAWLINE RECOIL",
+        "title": "Follow-Through & Face Release",
+        "observation": "Drawing hand tracks straight back along the jaw as the face relaxes into a calm gaze.",
+        "prompt_clause": "“As his right drawing hand recoils naturally straight back along his jawline into a clean follow-through, his entire face relaxes right away—his squinted eyes, tense brow, and set jaw smoothly softening into a calm, open, steady gaze watching the shot fly.”"
+      },
+      {
+        "step": "04 · RESTRAINED HAIR",
+        "title": "Subtle String-Snap Flutter",
+        "observation": "Only fine temple strands react to the string snap; the rest of the hair stays still.",
+        "prompt_clause": "“At the moment of release, only the fine loose strands at his temples and forehead give a very slight, brief flutter from the string snap; his topknot and the dark hair behind his ears and neck remain almost completely still.”"
+      }
+    ]
+  }
+}

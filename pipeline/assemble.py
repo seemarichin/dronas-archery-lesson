@@ -24,7 +24,14 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR = ROOT / "outputs"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.episode import add_episode_argument, default_episode_safe, resolve_episode  # noqa: E402
+
+_DEFAULT_EPISODE = default_episode_safe()
+OUTPUTS_DIR = _DEFAULT_EPISODE.outputs_dir
+DEFAULT_MANIFEST_PATH = _DEFAULT_EPISODE.manifest_path
 PIPELINE_DIR = ROOT / "pipeline"
 
 DEFAULT_MODE = "master"
@@ -337,9 +344,18 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
                 pass
 
 
+def _media_url_for(path: Path) -> str:
+    """Return the server's /media/outputs URL for a file under outputs/ (episode-aware)."""
+    try:
+        rel = path.resolve().relative_to((ROOT / "outputs").resolve()).as_posix()
+        return f"/media/outputs/{rel}"
+    except ValueError:
+        return f"/media/outputs/final/{path.name}"
+
+
 def assemble_movie(
     *,
-    manifest_path: Path = PIPELINE_DIR / "manifest.json",
+    manifest_path: Path = DEFAULT_MANIFEST_PATH,
     outputs_dir: Path = OUTPUTS_DIR,
     mode: str = DEFAULT_MODE,
     resolution: str = DEFAULT_RES,
@@ -605,7 +621,7 @@ def assemble_movie(
         "fps": TARGET_FPS,
         "crossfade_sec": float(crossfade_sec),
         "output_path": str(output_mp4),
-        "video_url": f"/media/outputs/final/{output_mp4.name}",
+        "video_url": _media_url_for(output_mp4),
         "shot_count": len(included_records),
         "total_duration_sec": total_runtime,
         "skipped_shots": skipped_shots,
@@ -628,9 +644,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--manifest",
-        default=str(PIPELINE_DIR / "manifest.json"),
-        help="Path to pipeline/manifest.json",
+        default=None,
+        help="Path to manifest.json (default: the selected episode's manifest)",
     )
+    add_episode_argument(parser)
     parser.add_argument(
         "--mode",
         choices=VALID_MODES,
@@ -659,9 +676,10 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        episode = resolve_episode(args.episode)
         assemble_movie(
-            manifest_path=Path(args.manifest),
-            outputs_dir=OUTPUTS_DIR,
+            manifest_path=Path(args.manifest) if args.manifest else episode.manifest_path,
+            outputs_dir=episode.outputs_dir,
             mode=args.mode,
             resolution=args.res,
             crossfade_sec=args.crossfade,

@@ -118,45 +118,64 @@ def test_save_cleaned_keyframe_first_and_last_slots_and_manifest_update(
     tmp_path: Path,
 ) -> None:
     manifest_path, outputs_dir, _ = _setup_temp_repo(tmp_path, "sh003")
-    refs_shots = tmp_path / "refs" / "shots"
+    frames_dir = tmp_path / "refs" / "frames"
 
     temp_preview = outputs_dir / "sh003" / "prep" / "clean_previews" / "sh003_clean_abc.png"
     temp_preview.parent.mkdir(parents=True, exist_ok=True)
     temp_preview.write_bytes(TINY_PNG_BYTES)
 
-    # 1. Save as first_frame -> refs/shots/sh003_start.png and verify manifest updated
+    # 1. Save as first_frame -> new versioned file and manifest updated
     saved_first = save_cleaned_keyframe(
         shot_id="sh003",
         temp_path="outputs/sh003/prep/clean_previews/sh003_clean_abc.png",
         slot="first_frame",
         update_manifest=True,
         manifest_path=manifest_path,
-        refs_shots_dir=refs_shots,
+        frames_dir=frames_dir,
         repo_root=tmp_path,
     )
-    assert saved_first["path"] == "refs/shots/sh003_start.png"
+    assert saved_first["path"] == "refs/frames/sh003/start/sh003_start_v001.png"
+    assert saved_first["version"] == "v001"
     assert saved_first["manifest_updated"] is True
-    assert (refs_shots / "sh003_start.png").read_bytes() == TINY_PNG_BYTES
+    assert (frames_dir / "sh003" / "start" / "sh003_start_v001.png").read_bytes() == TINY_PNG_BYTES
 
     manifest_after_first = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest_after_first["shots"][0]["video"]["first_frame"] == "refs/shots/sh003_start.png"
+    assert (
+        manifest_after_first["shots"][0]["video"]["first_frame"]
+        == "refs/frames/sh003/start/sh003_start_v001.png"
+    )
 
-    # 2. Save as last_frame -> refs/shots/sh003_end.png and verify manifest updated
+    # 2. Save as last_frame -> separate end history
     saved_last = save_cleaned_keyframe(
         shot_id="sh003",
         temp_path="outputs/sh003/prep/clean_previews/sh003_clean_abc.png",
         slot="last_frame",
         update_manifest=True,
         manifest_path=manifest_path,
-        refs_shots_dir=refs_shots,
+        frames_dir=frames_dir,
         repo_root=tmp_path,
     )
-    assert saved_last["path"] == "refs/shots/sh003_end.png"
+    assert saved_last["path"] == "refs/frames/sh003/end/sh003_end_v001.png"
     assert saved_last["manifest_updated"] is True
-    assert (refs_shots / "sh003_end.png").read_bytes() == TINY_PNG_BYTES
 
     manifest_after_last = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest_after_last["shots"][0]["video"]["last_frame"] == "refs/shots/sh003_end.png"
+    assert (
+        manifest_after_last["shots"][0]["video"]["last_frame"]
+        == "refs/frames/sh003/end/sh003_end_v001.png"
+    )
+
+    # 3. A different image becomes v002; v001 is left untouched
+    temp_preview.write_bytes(TINY_PNG_BYTES + b"\x00changed")
+    saved_v2 = save_cleaned_keyframe(
+        shot_id="sh003",
+        temp_path="outputs/sh003/prep/clean_previews/sh003_clean_abc.png",
+        slot="first_frame",
+        manifest_path=manifest_path,
+        frames_dir=frames_dir,
+        repo_root=tmp_path,
+    )
+    assert saved_v2["version"] == "v002"
+    assert (frames_dir / "sh003" / "start" / "sh003_start_v001.png").read_bytes() == TINY_PNG_BYTES
 
 
 def test_api_clean_frame_and_save_keyframe_endpoints(tmp_path: Path, monkeypatch) -> None:
@@ -168,6 +187,7 @@ def test_api_clean_frame_and_save_keyframe_endpoints(tmp_path: Path, monkeypatch
     monkeypatch.setattr(app_mod, "MANIFEST_PATH", manifest_path)
     monkeypatch.setattr(app_mod, "OUTPUTS_DIR", outputs_dir)
     monkeypatch.setattr(app_mod, "REFS_DIR", refs_dir)
+    monkeypatch.setattr(app_mod, "FRAMES_DIR", refs_dir / "frames")
     client = TestClient(app_mod.app)
 
     # 1. Path traversal rejected
@@ -195,7 +215,7 @@ def test_api_clean_frame_and_save_keyframe_endpoints(tmp_path: Path, monkeypatch
     assert clean_data["preview_url"].startswith("/media/outputs/sh003/prep/clean_previews/")
     assert clean_data["temp_path"].startswith("outputs/sh003/prep/clean_previews/")
 
-    # 3. POST /api/shots/sh003/save-keyframe writes refs/shots/sh003_end.png & updates manifest
+    # 3. POST /api/shots/sh003/save-keyframe stores a versioned end frame & updates manifest
     r_save = client.post(
         "/api/shots/sh003/save-keyframe",
         json={
@@ -206,10 +226,19 @@ def test_api_clean_frame_and_save_keyframe_endpoints(tmp_path: Path, monkeypatch
     )
     assert r_save.status_code == 200, r_save.text
     save_data = r_save.json()
-    assert save_data["path"] == "refs/shots/sh003_end.png"
+    assert save_data["path"] == "refs/frames/sh003/end/sh003_end_v001.png"
     assert save_data["manifest_updated"] is True
-    assert save_data["shot"]["video"]["last_frame"] == "refs/shots/sh003_end.png"
-    assert (refs_dir / "shots" / "sh003_end.png").exists()
+    assert save_data["shot"]["video"]["last_frame"] == "refs/frames/sh003/end/sh003_end_v001.png"
+    assert (refs_dir / "frames" / "sh003" / "end" / "sh003_end_v001.png").exists()
+
+    # 4. The version record keeps where the frame came from (take + timestamp + prompt)
+    record = json.loads(
+        (refs_dir / "frames" / "sh003" / "end" / "sh003_end_v001.json").read_text(encoding="utf-8")
+    )
+    assert record["source"]["type"] == "clean_upres"
+    assert record["source"]["take"] == "v002"
+    assert record["source"]["timestamp_sec"] is not None
+    assert record["source"]["prompt"] == DEFAULT_CLEAN_UPRES_PROMPT
 
 
 def test_extract_and_clean_frame_clamps_timestamp_at_or_past_duration(

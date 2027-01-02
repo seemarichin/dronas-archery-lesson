@@ -141,3 +141,148 @@ def test_approve_take_rejects_missing_or_invalid_take(
 
     missing = client.post("/api/shots/sh003/takes/v099/approve")
     assert missing.status_code == 404
+
+
+def _setup_snapshot_workspace(tmp_path: Path, monkeypatch) -> tuple[TestClient, Path]:
+    """Workspace with a manifest prompt, a keyframe, and omni / edit / external take records."""
+    manifest_path = tmp_path / "pipeline" / "manifest.json"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "global_prompt_suffix": "Clean foreheads.",
+                "shots": [
+                    {
+                        "shot_id": "sh019",
+                        "sequence_order": 19,
+                        "speaker": "None",
+                        "video": {
+                            "duration_sec": 4,
+                            "prompt": "Arjuna releases the arrow.",
+                            "first_frame": "refs/shots/sh019_start.png",
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    frame = tmp_path / "refs" / "shots" / "sh019_start.png"
+    frame.parent.mkdir(parents=True, exist_ok=True)
+    frame.write_bytes(b"ORIGINAL_FRAME")
+    original_sha = app_mod.compute_file_sha256(frame)
+
+    takes_dir = tmp_path / "outputs" / "sh019" / "video" / "takes"
+    takes_dir.mkdir(parents=True, exist_ok=True)
+
+    def write_take(label: str, meta: dict) -> None:
+        (takes_dir / f"sh019_omni_{label}.mp4").write_bytes(label.encode())
+        (takes_dir / f"sh019_omni_{label}.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    frame_assets = {
+        "first_frame": {"path": "refs/shots/sh019_start.png", "sha256": original_sha},
+        "last_frame": None,
+    }
+    write_take(
+        "v001",
+        {
+            "take": "v001",
+            "model": "gemini-omni-1.2-flash",
+            "prompt": "Arjuna holds, then releases the arrow. Clean foreheads.",
+            "prompt_source": "manifest.json",
+            "first_frame": "refs/shots/sh019_start.png",
+            "image_assets": frame_assets,
+        },
+    )
+    write_take(
+        "v002",
+        {
+            "take": "v002",
+            "model": "gemini-omni-1.2-flash",
+            "prompt": "Arjuna releases the arrow. Clean foreheads.",
+            "prompt_source": "sh019_prompt.json",
+            "first_frame": "refs/shots/sh019_start.png",
+            "image_assets": frame_assets,
+        },
+    )
+    write_take(
+        "v003",
+        {
+            "take": "v003",
+            "model": "gemini-omni-1.2-flash",
+            "prompt": "Arjuna releases the arrow. Clean foreheads.",
+            "prompt_source": "omni_video_edit_v002",
+            "parent_take": "v002",
+            "edit_prompt": "Remove the forehead marking. Keep everything else the same.",
+        },
+    )
+    write_take(
+        "v004",
+        {
+            "take": "v004",
+            "model": "seedance",
+            "prompt": "Arjuna releases the arrow. Clean foreheads.",
+            "prompt_source": "seedance_external",
+        },
+    )
+
+    canonical_dir = tmp_path / "outputs" / "sh019" / "video"
+    (canonical_dir / "sh019_omni.mp4").write_bytes(b"v002")
+    (canonical_dir / "sh019_omni.json").write_text(
+        json.dumps({"take": "v002", "approved": True}), encoding="utf-8"
+    )
+
+    monkeypatch.setattr(app_mod, "MANIFEST_PATH", manifest_path)
+    monkeypatch.setattr(app_mod, "OUTPUTS_DIR", tmp_path / "outputs")
+    return TestClient(app_mod.app), frame
+
+
+def test_takes_expose_current_prompt_and_per_take_match(tmp_path: Path, monkeypatch) -> None:
+    client, _ = _setup_snapshot_workspace(tmp_path, monkeypatch)
+
+    data = client.get("/api/shots/sh019/takes").json()
+    assert data["current_prompt"] == "Arjuna releases the arrow. Clean foreheads."
+
+    takes = {t["take"]: t for t in data["takes"]}
+    assert takes["v001"]["prompt_matches_current"] is False
+    assert takes["v002"]["prompt_matches_current"] is True
+
+
+def test_takes_classify_kind_and_expose_edit_details(tmp_path: Path, monkeypatch) -> None:
+    client, _ = _setup_snapshot_workspace(tmp_path, monkeypatch)
+
+    takes = {t["take"]: t for t in client.get("/api/shots/sh019/takes").json()["takes"]}
+    assert takes["v002"]["kind"] == "omni"
+    assert takes["v003"]["kind"] == "edit"
+    assert takes["v003"]["parent_take"] == "v002"
+    assert takes["v003"]["edit_prompt"].startswith("Remove the forehead marking")
+    assert takes["v004"]["kind"] == "external"
+    assert takes["v004"]["model"] == "seedance"
+
+
+def test_take_frames_flag_keyframe_changed_since_render(tmp_path: Path, monkeypatch) -> None:
+    client, frame = _setup_snapshot_workspace(tmp_path, monkeypatch)
+
+    takes = {t["take"]: t for t in client.get("/api/shots/sh019/takes").json()["takes"]}
+    first = takes["v002"]["first_frame"]
+    assert first["path"] == "refs/shots/sh019_start.png"
+    assert first["exists"] is True
+    assert first["changed_since_render"] is False
+    assert takes["v002"]["last_frame"] is None
+
+    frame.write_bytes(b"REPLACED_FRAME_CONTENT")
+    takes_after = {t["take"]: t for t in client.get("/api/shots/sh019/takes").json()["takes"]}
+    assert takes_after["v002"]["first_frame"]["changed_since_render"] is True
+
+
+def test_approve_take_leaves_take_record_untouched(tmp_path: Path, monkeypatch) -> None:
+    client, _ = _setup_temp_workspace(tmp_path, monkeypatch)
+    take_json = tmp_path / "outputs" / "sh003" / "video" / "takes" / "sh003_omni_v001.json"
+    before = take_json.read_bytes()
+
+    res = client.post("/api/shots/sh003/takes/v001/approve")
+    assert res.status_code == 200, res.text
+
+    assert take_json.read_bytes() == before
+    assert "approved" not in json.loads(before)

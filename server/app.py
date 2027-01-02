@@ -32,17 +32,47 @@ from pipeline.frame_upres import (
     save_cleaned_keyframe,
 )
 from pipeline.validate import validate_manifest
+from pipeline.frame_store import (
+    get_link,
+    linked_dependents,
+    list_versions,
+    resolve_owner,
+    select_frame_version,
+)
+from pipeline.prompt_builder import (
+    assemble_final_prompt,
+    compute_file_sha256,
+    resolve_voice_direction,
+)
 
-MANIFEST_PATH = ROOT / "pipeline" / "manifest.json"
+from pipeline.episode import (
+    ENV_VAR as EPISODE_ENV_VAR,
+    EpisodePaths,
+    apply_series_defaults,
+    default_episode_safe,
+    episode_paths,
+    list_episodes,
+    load_series,
+    validate_episode_id,
+)
+
 PROMPT_BUILDER_PATH = ROOT / "pipeline" / "prompt_builder.py"
 OMNI_WORKER_PATH = ROOT / "pipeline" / "omni_worker.py"
 ASSEMBLE_PATH = ROOT / "pipeline" / "assemble.py"
 COMFY_WORKER_PATH = ROOT / "pipeline" / "comfy_worker.py"
 REFS_DIR = ROOT / "refs"
-OUTPUTS_DIR = ROOT / "outputs"
+OUTPUTS_MEDIA_ROOT = ROOT / "outputs"
+
+# Active episode (switchable at runtime via POST /api/episodes/active)
+_ACTIVE_EPISODE: EpisodePaths = default_episode_safe()
+ACTIVE_EPISODE_ID: str | None = _ACTIVE_EPISODE.episode_id
+MANIFEST_PATH = _ACTIVE_EPISODE.manifest_path
+OUTPUTS_DIR = _ACTIVE_EPISODE.outputs_dir
+FRAMES_DIR = _ACTIVE_EPISODE.frames_dir
 
 # Ensure static media roots exist so StaticFiles mounts never fail startup
 REFS_DIR.mkdir(parents=True, exist_ok=True)
+OUTPUTS_MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 
 _manifest_lock = threading.Lock()
@@ -58,7 +88,39 @@ app.add_middleware(
 )
 
 app.mount("/media/refs", StaticFiles(directory=str(REFS_DIR), check_dir=False), name="media_refs")
-app.mount("/media/outputs", StaticFiles(directory=str(OUTPUTS_DIR), check_dir=False), name="media_outputs")
+app.mount("/media/outputs", StaticFiles(directory=str(OUTPUTS_MEDIA_ROOT), check_dir=False), name="media_outputs")
+
+
+def _activate_episode(paths: EpisodePaths) -> None:
+    """Point every episode-scoped global (manifest, outputs, frames) at the given episode."""
+    global _ACTIVE_EPISODE, ACTIVE_EPISODE_ID, MANIFEST_PATH, OUTPUTS_DIR, FRAMES_DIR
+    _ACTIVE_EPISODE = paths
+    ACTIVE_EPISODE_ID = paths.episode_id
+    MANIFEST_PATH = paths.manifest_path
+    OUTPUTS_DIR = paths.outputs_dir
+    FRAMES_DIR = paths.frames_dir
+    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _subprocess_env() -> dict[str, str]:
+    """Environment for pipeline subprocesses so they run against the active episode."""
+    env = dict(os.environ)
+    if ACTIVE_EPISODE_ID:
+        env[EPISODE_ENV_VAR] = ACTIVE_EPISODE_ID
+    else:
+        env.pop(EPISODE_ENV_VAR, None)
+    return env
+
+
+def _outputs_url(path: Path) -> str:
+    """Return the /media/outputs URL for a file in the active episode's outputs folder."""
+    resolved = path.resolve()
+    for base in (ROOT / "outputs", OUTPUTS_DIR):
+        try:
+            return "/media/outputs/" + resolved.relative_to(base.resolve()).as_posix()
+        except ValueError:
+            continue
+    return "/media/outputs/" + path.name
 
 
 class VideoPatch(BaseModel):
@@ -106,6 +168,11 @@ class SaveKeyframeRequest(BaseModel):
     temp_path: str
     slot: Literal["first_frame", "last_frame"]
     update_manifest: bool = True
+
+
+class SelectFrameVersionRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    version: str
 
 
 class AssembleRequest(BaseModel):
@@ -173,8 +240,49 @@ def write_raw_manifest(raw_manifest: dict[str, Any] | list[dict[str, Any]]) -> N
 
 @app.get("/api/manifest")
 def get_manifest() -> dict[str, Any] | list[dict[str, Any]]:
-    """Return parsed pipeline/manifest.json (supporting both top-level list and {"shots": [...]})."""
-    return read_raw_manifest()
+    """Return the active episode's manifest with series voices / global suffix merged in."""
+    return read_effective_manifest()
+
+
+def read_effective_manifest() -> dict[str, Any] | list[dict[str, Any]]:
+    """Raw manifest plus series.json defaults (read-only; never write this back)."""
+    return apply_series_defaults(read_raw_manifest(), load_series(ROOT))
+
+
+def _episodes_payload() -> dict[str, Any]:
+    series = load_series(ROOT)
+    return {
+        "active": ACTIVE_EPISODE_ID,
+        "legacy": ACTIVE_EPISODE_ID is None,
+        "series_title": series.get("series_title"),
+        "episodes": list_episodes(ROOT),
+    }
+
+
+class ActiveEpisodeRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    episode: str
+
+
+@app.get("/api/episodes")
+def get_episodes() -> dict[str, Any]:
+    """List episodes under episodes/ and report which one the studio is working on."""
+    return _episodes_payload()
+
+
+@app.post("/api/episodes/active")
+def set_active_episode(payload: ActiveEpisodeRequest) -> dict[str, Any]:
+    """Switch the studio (manifest, takes, frames, runs) to another episode."""
+    try:
+        episode_id = validate_episode_id(payload.episode)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    paths = episode_paths(episode_id, ROOT)
+    if not paths.manifest_path.exists():
+        raise HTTPException(status_code=404, detail=f"Episode '{episode_id}' has no manifest at {paths.manifest_path}")
+    with _manifest_lock:
+        _activate_episode(paths)
+    return _episodes_payload()
 
 
 @app.get("/api/shots/{shot_id}")
@@ -213,7 +321,7 @@ def update_shot(shot_id: str, payload: ShotUpdate) -> dict[str, Any]:
             if not isinstance(audio_obj, dict):
                 audio_obj = {}
                 shot["audio"] = audio_obj
-            voices_map = raw_manifest.get("voices") if isinstance(raw_manifest, dict) else None
+            voices_map = read_effective_manifest().get("voices") if isinstance(raw_manifest, dict) else None
             speaker_key = str(shot.get("speaker") or "").strip().lower()
             has_predefined_voice = bool(
                 isinstance(voices_map, dict)
@@ -276,6 +384,91 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
                 pass
 
 
+def _normalize_prompt_text(text: str | None) -> str:
+    """Collapse whitespace so prompt comparisons ignore formatting-only differences."""
+    return " ".join(str(text or "").split())
+
+
+def _current_assembled_prompt(
+    raw_manifest: dict[str, Any] | list[dict[str, Any]],
+    shot: dict[str, Any],
+) -> str:
+    """Assemble the prompt the current manifest would send (voice injection + global suffix)."""
+    video_cfg = shot.get("video") if isinstance(shot.get("video"), dict) else {}
+    base_prompt = str(video_cfg.get("prompt") or "").strip()
+    if not base_prompt:
+        return ""
+    voices = raw_manifest.get("voices") if isinstance(raw_manifest, dict) else None
+    suffix = (
+        str(raw_manifest.get("global_prompt_suffix") or "").strip()
+        if isinstance(raw_manifest, dict)
+        else ""
+    )
+    return assemble_final_prompt(
+        base_prompt,
+        background_action=str(video_cfg.get("background_action") or "").strip(),
+        speaker=str(shot.get("speaker") or "").strip(),
+        voice_direction=resolve_voice_direction(shot, voices if isinstance(voices, dict) else None),
+        dialogue=str(shot.get("dialogue") or "").strip(),
+        global_prompt_suffix=suffix,
+        include_background_action=True,
+    )
+
+
+_frame_sha_cache: dict[tuple[str, int, int], str] = {}
+
+
+def _current_file_sha256(path: Path) -> str | None:
+    """Return a file's SHA-256, cached by (path, mtime, size) so take listings stay fast."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+    cached = _frame_sha_cache.get(key)
+    if cached is None:
+        try:
+            cached = compute_file_sha256(path)
+        except OSError:
+            return None
+        _frame_sha_cache[key] = cached
+    return cached
+
+
+def _take_frame_snapshot(meta: dict[str, Any], slot: str) -> dict[str, Any] | None:
+    """Describe the keyframe a take was rendered from and whether that file has changed since."""
+    image_assets = meta.get("image_assets") if isinstance(meta.get("image_assets"), dict) else {}
+    asset = image_assets.get(slot) if isinstance(image_assets.get(slot), dict) else None
+    path_str = str((asset or {}).get("path") or meta.get(slot) or "").strip()
+    if not path_str:
+        return None
+    recorded_sha = str((asset or {}).get("sha256") or "").strip() or None
+    repo_root = OUTPUTS_DIR.parent
+    resolved = (repo_root / path_str).resolve() if not Path(path_str).is_absolute() else Path(path_str)
+    exists = resolved.exists() and resolved.is_file()
+    changed: bool | None = None
+    if exists and recorded_sha:
+        current_sha = _current_file_sha256(resolved)
+        changed = bool(current_sha and current_sha != recorded_sha)
+    return {
+        "path": path_str,
+        "exists": exists,
+        "sha256": recorded_sha,
+        "changed_since_render": changed,
+    }
+
+
+def _take_kind(meta: dict[str, Any]) -> str:
+    """Classify a take as a normal Omni render, an Omni video edit, or an external import."""
+    source = str(meta.get("prompt_source") or "").strip().lower()
+    model = str(meta.get("model") or "").strip().lower()
+    if meta.get("edit_prompt") or meta.get("parent_take") or source.startswith("omni_video_edit"):
+        return "edit"
+    if source.endswith("_external") or source == "external" or (model and not model.startswith("gemini-omni")):
+        return "external"
+    return "omni"
+
+
 def _build_take_record(
     *,
     shot_id: str,
@@ -284,6 +477,7 @@ def _build_take_record(
     meta: dict[str, Any],
     active_take: str | None,
     latest_meta: dict[str, Any] | None,
+    current_prompt: str | None = None,
 ) -> dict[str, Any]:
     is_active = bool(active_take and take_label.lower() == active_take.lower())
     generated_at = meta.get("generated_at")
@@ -298,16 +492,30 @@ def _build_take_record(
         shot_dir=shot_dir,
         meta=meta,
     )
+    take_prompt = meta.get("prompt")
+    prompt_matches_current: bool | None = None
+    if take_prompt and current_prompt is not None:
+        prompt_matches_current = _normalize_prompt_text(take_prompt) == _normalize_prompt_text(current_prompt)
     return {
         "take": take_label,
-        "video_url": f"/media/outputs/{shot_id}/video/takes/{mp4_file.name}",
+        "video_url": _outputs_url(mp4_file),
         "created_at": created_at,
         "generated_at": generated_at,
         "duration_sec": meta.get("duration_sec"),
         "resolution": meta.get("resolution"),
         "estimated_cost_usd": meta.get("estimated_cost_usd"),
         "input_hash": meta.get("input_hash"),
-        "prompt": meta.get("prompt"),
+        "prompt": take_prompt,
+        "prompt_matches_current": prompt_matches_current,
+        "kind": _take_kind(meta),
+        "model": meta.get("model"),
+        "prompt_source": meta.get("prompt_source"),
+        "external_prompt": meta.get("external_prompt"),
+        "edit_prompt": meta.get("edit_prompt"),
+        "parent_take": meta.get("parent_take"),
+        "interaction_id": meta.get("interaction_id"),
+        "first_frame": _take_frame_snapshot(meta, "first_frame"),
+        "last_frame": _take_frame_snapshot(meta, "last_frame"),
         "is_active": is_active,
         "approved": approved,
         "approved_at": approved_at,
@@ -322,8 +530,9 @@ def get_shot_takes(shot_id: str) -> dict[str, Any]:
     if not shot_id or shot_id.startswith("-") or "/" in shot_id or "\\" in shot_id or ".." in shot_id:
         raise HTTPException(status_code=400, detail="Invalid shot_id")
 
-    raw_manifest = read_raw_manifest()
-    find_shot(extract_shots(raw_manifest), shot_id)
+    raw_manifest = read_effective_manifest()
+    shot = find_shot(extract_shots(raw_manifest), shot_id)
+    current_prompt = _current_assembled_prompt(raw_manifest, shot)
 
     video_dir = OUTPUTS_DIR / shot_id / "video"
     latest_video = video_dir / f"{shot_id}_omni.mp4"
@@ -352,6 +561,7 @@ def get_shot_takes(shot_id: str) -> dict[str, Any]:
                     meta=meta,
                     active_take=active_take,
                     latest_meta=latest_meta,
+                    current_prompt=current_prompt,
                 )
             )
 
@@ -367,11 +577,12 @@ def get_shot_takes(shot_id: str) -> dict[str, Any]:
         "is_upscaled": shot_is_upscaled,
         "upscaled_path": shot_upscaled_path,
         "latest_video_url": (
-            f"/media/outputs/{shot_id}/video/{latest_video.name}"
+            _outputs_url(latest_video)
             if latest_video.exists()
             else None
         ),
         "latest_meta": latest_meta,
+        "current_prompt": current_prompt,
         "takes": takes,
     }
 
@@ -449,12 +660,20 @@ def _resolve_under_outputs(raw_path: str) -> Path:
     cleaned = raw_path.strip()
     if not cleaned:
         raise HTTPException(status_code=400, detail="Path must not be empty")
-    if cleaned.startswith("/media/outputs/"):
-        candidate = (OUTPUTS_DIR / cleaned[len("/media/outputs/"):].lstrip("/")).resolve()
-    elif cleaned.startswith("media/outputs/"):
-        candidate = (OUTPUTS_DIR / cleaned[len("media/outputs/"):].lstrip("/")).resolve()
-    elif cleaned.startswith("outputs/"):
-        candidate = (OUTPUTS_DIR / cleaned[len("outputs/"):].lstrip("/")).resolve()
+    rest: str | None = None
+    for prefix in ("/media/outputs/", "media/outputs/", "outputs/"):
+        if cleaned.startswith(prefix):
+            rest = cleaned[len(prefix):].lstrip("/")
+            break
+    if rest is not None:
+        # Episode-aware: URLs/paths may include the episode folder (outputs/<ep>/...) or be
+        # relative to the active episode's outputs folder (legacy / tests).
+        from_root = (ROOT / "outputs" / rest).resolve()
+        try:
+            from_root.relative_to(OUTPUTS_DIR.resolve())
+            candidate = from_root
+        except ValueError:
+            candidate = (OUTPUTS_DIR / rest).resolve()
     else:
         p = Path(cleaned)
         candidate = p.resolve() if p.is_absolute() else (ROOT / p).resolve()
@@ -540,7 +759,7 @@ def save_shot_keyframe(shot_id: str, payload: SaveKeyframeRequest) -> dict[str, 
                 slot=payload.slot,
                 update_manifest=payload.update_manifest,
                 manifest_path=MANIFEST_PATH,
-                refs_shots_dir=REFS_DIR / "shots",
+                frames_dir=FRAMES_DIR,
                 repo_root=ROOT,
             )
         except FileNotFoundError as exc:
@@ -554,10 +773,114 @@ def save_shot_keyframe(shot_id: str, payload: SaveKeyframeRequest) -> dict[str, 
             ) from exc
 
         updated_shot = find_shot(extract_shots(read_raw_manifest()), shot_id)
+        updated_shots = _shots_for_slots(saved.get("updated_slots") or [])
 
     return {
         **saved,
         "shot": updated_shot,
+        "updated_shots": updated_shots,
+    }
+
+
+def _shots_for_slots(slot_refs: list[str]) -> list[dict[str, Any]]:
+    """Return the current manifest entries for every shot touched by a frame update."""
+    shot_ids: list[str] = []
+    for ref in slot_refs:
+        sid = str(ref).split(".", 1)[0]
+        if sid and sid not in shot_ids:
+            shot_ids.append(sid)
+    if not shot_ids:
+        return []
+    shots = extract_shots(read_raw_manifest())
+    return [s for s in shots if isinstance(s, dict) and s.get("shot_id") in shot_ids]
+
+
+def _take_frame_usage(shot_id: str) -> dict[str, dict[str, list[str]]]:
+    """Map slot -> frame sha256 -> take labels that were rendered from that exact image."""
+    usage: dict[str, dict[str, list[str]]] = {"first_frame": {}, "last_frame": {}}
+    takes_dir = OUTPUTS_DIR / shot_id / "video" / "takes"
+    if not takes_dir.exists():
+        return usage
+    pattern = re.compile(rf"^{re.escape(shot_id)}_omni_(v\d+)\.json$", re.IGNORECASE)
+    for meta_file in sorted(takes_dir.glob("*.json")):
+        match = pattern.match(meta_file.name)
+        if not match:
+            continue
+        meta = _read_json_safe(meta_file) or {}
+        assets = meta.get("image_assets") if isinstance(meta.get("image_assets"), dict) else {}
+        label = str(meta.get("take") or match.group(1)).lower()
+        for slot in usage:
+            asset = assets.get(slot) if isinstance(assets.get(slot), dict) else None
+            sha = str((asset or {}).get("sha256") or "").strip()
+            if sha:
+                usage[slot].setdefault(sha, []).append(label)
+    return usage
+
+
+@app.get("/api/shots/{shot_id}/frames")
+def get_shot_frames(shot_id: str) -> dict[str, Any]:
+    """Return version history, links, and take usage for a shot's start/end keyframes."""
+    if not shot_id or shot_id.startswith("-") or "/" in shot_id or "\\" in shot_id or ".." in shot_id:
+        raise HTTPException(status_code=400, detail="Invalid shot_id")
+
+    raw_manifest = read_raw_manifest()
+    shot = find_shot(extract_shots(raw_manifest), shot_id)
+    video_cfg = shot.get("video") if isinstance(shot.get("video"), dict) else {}
+    usage = _take_frame_usage(shot_id)
+    frames_dir = FRAMES_DIR
+
+    result: dict[str, Any] = {"shot_id": shot_id}
+    for slot in ("first_frame", "last_frame"):
+        current = str(video_cfg.get(slot) or "").strip() or None
+        link = get_link(shot, slot)
+        owner_shot, owner_slot = resolve_owner(raw_manifest, shot_id, slot)
+        versions = list_versions(owner_shot, owner_slot, frames_dir=frames_dir, repo_root=ROOT)
+        for version in versions:
+            version["is_current"] = version["path"] == current
+            version["used_by_takes"] = usage[slot].get(version.get("sha256") or "", [])
+        result[slot] = {
+            "current_path": current,
+            "in_store": any(v["is_current"] for v in versions),
+            "link": f"{link[0]}.{link[1]}" if link else None,
+            "owner": f"{owner_shot}.{owner_slot}",
+            "mirrored_by": [f"{sid}.{s}" for sid, s in linked_dependents(raw_manifest, shot_id, slot)],
+            "versions": list(reversed(versions)),
+        }
+    return result
+
+
+@app.post("/api/shots/{shot_id}/frames/{slot}/select")
+def select_shot_frame_version(shot_id: str, slot: str, payload: SelectFrameVersionRequest) -> dict[str, Any]:
+    """Point a keyframe slot (and any slots mirroring it) at an existing stored version."""
+    if not shot_id or shot_id.startswith("-") or "/" in shot_id or "\\" in shot_id or ".." in shot_id:
+        raise HTTPException(status_code=400, detail="Invalid shot_id")
+    if slot not in ("first_frame", "last_frame"):
+        raise HTTPException(status_code=400, detail=f"Invalid slot '{slot}'")
+    if not re.fullmatch(r"v\d+", payload.version.strip(), re.IGNORECASE):
+        raise HTTPException(status_code=400, detail=f"Invalid version '{payload.version}' (expected e.g. 'v002')")
+
+    with _manifest_lock:
+        find_shot(extract_shots(read_raw_manifest()), shot_id)
+        try:
+            selected = select_frame_version(
+                manifest_path=MANIFEST_PATH,
+                shot_id=shot_id,
+                slot=slot,
+                version=payload.version,
+                frames_dir=FRAMES_DIR,
+                repo_root=ROOT,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        updated_shot = find_shot(extract_shots(read_raw_manifest()), shot_id)
+        updated_shots = _shots_for_slots(selected.get("updated_slots") or [])
+
+    return {
+        **selected,
+        "shot": updated_shot,
+        "updated_shots": updated_shots,
     }
 
 
@@ -612,11 +935,14 @@ def approve_shot_take(shot_id: str, take: str) -> dict[str, Any]:
         meta=sidecar_data,
         active_take=canonical_meta["take"],
         latest_meta=canonical_meta,
+        current_prompt=_current_assembled_prompt(
+            read_effective_manifest(), find_shot(extract_shots(raw_manifest), shot_id)
+        ),
     )
     return {
         **record,
         "shot_id": shot_id,
-        "canonical_video_url": f"/media/outputs/{shot_id}/video/{canonical_mp4.name}",
+        "canonical_video_url": _outputs_url(canonical_mp4),
     }
 
 
@@ -678,6 +1004,7 @@ def dry_run_shot(
             capture_output=True,
             text=True,
             timeout=prompt_timeout_sec,
+            env=_subprocess_env(),
         )
     except subprocess.TimeoutExpired as exc:
         partial_out = _decode_partial(exc.stdout)
@@ -732,6 +1059,7 @@ def dry_run_shot(
             capture_output=True,
             text=True,
             timeout=omni_subprocess_timeout,
+            env=_subprocess_env(),
         )
         omni_returncode = omni_proc.returncode
         omni_stdout = omni_proc.stdout
@@ -817,6 +1145,7 @@ def assemble_movie_endpoint(
         cwd=str(ROOT),
         capture_output=True,
         text=True,
+        env=_subprocess_env(),
     )
 
     final_dir = OUTPUTS_DIR / "final"
@@ -831,7 +1160,7 @@ def assemble_movie_endpoint(
         "stdout": proc.stdout,
         "stderr": proc.stderr,
         "video_url": (
-            f"/media/outputs/final/{output_mp4.name}"
+            _outputs_url(output_mp4)
             if proc.returncode == 0 and output_mp4.exists()
             else None
         ),
@@ -856,6 +1185,7 @@ def _path_to_media_url(path: Path | None) -> str | None:
     except OSError:
         return None
     for mount_prefix, base_dir in (
+        ("/media/outputs", (ROOT / "outputs").resolve()),
         ("/media/outputs", OUTPUTS_DIR.resolve()),
         ("/media/refs", REFS_DIR.resolve()),
     ):
@@ -905,6 +1235,7 @@ def run_comfy_tool(payload: ComfyToolRequest) -> dict[str, Any]:
         cwd=str(ROOT),
         capture_output=True,
         text=True,
+        env=_subprocess_env(),
     )
 
     if proc.returncode == 53 or "[UNREACHABLE]" in (proc.stderr or ""):

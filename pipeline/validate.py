@@ -11,7 +11,13 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError, field_validator, model_validator
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MANIFEST_PATH = ROOT / "pipeline" / "manifest.json"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.frame_store import LINK_FIELDS, parse_link  # noqa: E402
+from pipeline.episode import add_episode_argument, default_episode_safe, resolve_episode  # noqa: E402
+
+DEFAULT_MANIFEST_PATH = default_episode_safe().manifest_path
 
 VALID_ASPECT_RATIOS = ("16:9", "9:16")
 VALID_RESOLUTIONS = ("360p", "720p", "1080p", "4k")
@@ -271,11 +277,56 @@ def validate_manifest(
                         errors=errors,
                     )
 
+    _check_frame_links(shots, errors, warnings)
+
     return {
         "valid": len(errors) == 0,
         "errors": errors,
         "warnings": warnings,
     }
+
+
+def _check_frame_links(shots: list[Any], errors: list[str], warnings: list[str]) -> None:
+    """Validate video.first_frame_from / last_frame_from links between shots.
+
+    A link like `"first_frame_from": "sh018_5.last_frame"` declares that this slot shares its
+    image with another shot. Bad syntax or unknown targets are errors; a link whose paths no
+    longer match (someone edited one side by hand) is a warning.
+    """
+    by_id = {
+        s.get("shot_id"): s for s in shots if isinstance(s, dict) and isinstance(s.get("shot_id"), str)
+    }
+    for idx, shot in enumerate(shots):
+        if not isinstance(shot, dict) or not isinstance(shot.get("video"), dict):
+            continue
+        video = shot["video"]
+        label = f"shots[{idx}] ({shot.get('shot_id')})"
+        for slot, field in LINK_FIELDS.items():
+            if field not in video:
+                continue
+            try:
+                link = parse_link(video.get(field))
+            except ValueError as exc:
+                errors.append(f"{label}: video.{field}: {exc}")
+                continue
+            if link is None:
+                continue
+            target_shot, target_slot = link
+            if (target_shot, target_slot) == (shot.get("shot_id"), slot):
+                errors.append(f"{label}: video.{field} links the slot to itself")
+                continue
+            target = by_id.get(target_shot)
+            if target is None:
+                errors.append(f"{label}: video.{field} points to unknown shot '{target_shot}'")
+                continue
+            target_video = target.get("video") if isinstance(target.get("video"), dict) else {}
+            mine = str(video.get(slot) or "").strip()
+            theirs = str(target_video.get(target_slot) or "").strip()
+            if mine != theirs:
+                warnings.append(
+                    f"{label}: video.{slot} is linked to {target_shot}.{target_slot} but points to a different "
+                    f"image ('{mine or 'none'}' vs '{theirs or 'none'}')"
+                )
 
 
 def main() -> int:
@@ -284,9 +335,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--manifest",
-        default=str(DEFAULT_MANIFEST_PATH),
-        help=f"Path to manifest.json (default: {DEFAULT_MANIFEST_PATH})",
+        default=None,
+        help=f"Path to manifest.json (default: the episode's manifest, currently {DEFAULT_MANIFEST_PATH})",
     )
+    add_episode_argument(parser)
     parser.add_argument(
         "--no-check-assets",
         action="store_true",
@@ -299,9 +351,10 @@ def main() -> int:
         help="Print structured JSON result instead of human-readable text",
     )
     args = parser.parse_args()
+    manifest_path = Path(args.manifest) if args.manifest else resolve_episode(args.episode).manifest_path
 
     result = validate_manifest(
-        Path(args.manifest),
+        manifest_path,
         check_assets=not args.no_check_assets,
     )
 
@@ -310,7 +363,7 @@ def main() -> int:
     else:
         status = "VALID" if result["valid"] else "INVALID"
         print(
-            f"=== Manifest Validation [{status}] | {args.manifest} "
+            f"=== Manifest Validation [{status}] | {manifest_path} "
             f"(errors={len(result['errors'])}, warnings={len(result['warnings'])}) ==="
         )
         for err in result["errors"]:

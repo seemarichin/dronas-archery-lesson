@@ -29,7 +29,17 @@ except ImportError:  # pragma: no cover
     load_dotenv = None
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR = ROOT / "outputs"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.episode import (  # noqa: E402
+    add_episode_argument,
+    default_episode_safe,
+    load_effective_manifest,
+    resolve_episode,
+)
+
+OUTPUTS_DIR = default_episode_safe().outputs_dir
 PIPELINE_DIR = ROOT / "pipeline"
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
@@ -612,9 +622,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--manifest",
-        default=str(PIPELINE_DIR / "manifest.json"),
-        help="Path to pipeline/manifest.json",
+        default=None,
+        help="Path to manifest.json (default: the selected episode's manifest)",
     )
+    add_episode_argument(parser)
     parser.add_argument("--shot", help="Optional single shot_id to process (e.g. sh010)")
     parser.add_argument(
         "--model",
@@ -634,12 +645,14 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    manifest_path = Path(args.manifest)
+    episode = resolve_episode(args.episode)
+    manifest_path = Path(args.manifest) if args.manifest else episode.manifest_path
+    outputs_dir = episode.outputs_dir
     if not manifest_path.exists():
         print(f"[ERR ] Manifest not found: {manifest_path}", file=sys.stderr)
         return 1
 
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest = load_effective_manifest(manifest_path)
     global_prompt_suffix = (manifest.get("global_prompt_suffix") or "").strip()
     voices = manifest.get("voices") if isinstance(manifest.get("voices"), dict) else {}
     shots = manifest.get("shots", [])
@@ -656,7 +669,7 @@ def main() -> int:
     for shot in shots:
         result = build_shot_prompt(
             shot=shot,
-            outputs_dir=OUTPUTS_DIR,
+            outputs_dir=outputs_dir,
             model=args.model,
             pad_sec=args.pad_sec,
             global_prompt_suffix=global_prompt_suffix,

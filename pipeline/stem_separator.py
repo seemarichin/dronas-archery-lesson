@@ -21,7 +21,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUTS_DIR = ROOT / "outputs"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from pipeline.episode import add_episode_argument, default_episode_safe, resolve_episode  # noqa: E402
+
+OUTPUTS_DIR = default_episode_safe().outputs_dir
 PIPELINE_DIR = ROOT / "pipeline"
 
 DEFAULT_MODEL = "htdemucs"
@@ -194,9 +199,10 @@ def main() -> int:
     )
     parser.add_argument(
         "--manifest",
-        default=str(PIPELINE_DIR / "manifest.json"),
-        help="Path to pipeline/manifest.json",
+        default=None,
+        help="Path to manifest.json (default: the selected episode's manifest)",
     )
+    add_episode_argument(parser)
     parser.add_argument("--shot", help="Optional single shot_id to process (e.g. sh010)")
     parser.add_argument(
         "--model",
@@ -210,7 +216,8 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    manifest_path = Path(args.manifest)
+    episode = resolve_episode(args.episode)
+    manifest_path = Path(args.manifest) if args.manifest else episode.manifest_path
     if not manifest_path.exists():
         print(f"[ERR ] Manifest not found: {manifest_path}", file=sys.stderr)
         return 1
@@ -228,7 +235,7 @@ def main() -> int:
     for shot in shots:
         result = separate_shot_stems(
             shot=shot,
-            outputs_dir=OUTPUTS_DIR,
+            outputs_dir=episode.outputs_dir,
             model=args.model,
             force=args.force,
         )

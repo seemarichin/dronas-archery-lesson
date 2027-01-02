@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Clapperboard, RefreshCw, Sparkles } from "lucide-react";
-import { categorizeShot, fetchManifest } from "./api";
+import { categorizeShot, fetchEpisodes, fetchManifest, setActiveEpisode } from "./api";
 import { AssembleBar } from "./components/AssembleBar";
 import { HeaderBar } from "./components/HeaderBar";
 import { ShotCard } from "./components/ShotCard";
 import { ShotInspector } from "./components/ShotInspector";
-import type { AppMode, Shot, ShotFilter } from "./types";
+import type { AppMode, EpisodesResponse, Shot, ShotFilter } from "./types";
 
 function LoadingGrid() {
   return (
@@ -35,6 +35,8 @@ export function App() {
   const [voices, setVoices] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [episodes, setEpisodes] = useState<EpisodesResponse | null>(null);
+  const [switchingEpisode, setSwitchingEpisode] = useState(false);
 
   const [activeFilter, setActiveFilter] = useState<ShotFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -60,6 +62,13 @@ export function App() {
       setFallbackReason(result.fallbackReason);
       setGlobalPromptSuffix(result.globalPromptSuffix);
       setVoices(result.voices);
+      if (result.mode === "live") {
+        try {
+          setEpisodes(await fetchEpisodes());
+        } catch {
+          setEpisodes(null);
+        }
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load shot manifest."
@@ -72,6 +81,23 @@ export function App() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  async function handleEpisodeChange(episodeId: string) {
+    if (!episodeId || episodeId === episodes?.active) return;
+    setSwitchingEpisode(true);
+    try {
+      setEpisodes(await setActiveEpisode(episodeId));
+      setSelectedShotId(null);
+      setTakesVersionByShot({});
+      setActiveFilter("all");
+      setSearchQuery("");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Failed switching to ${episodeId}`);
+    } finally {
+      setSwitchingEpisode(false);
+    }
+  }
 
   const filterCounts = useMemo<Record<ShotFilter, number>>(() => {
     const counts: Record<ShotFilter, number> = {
@@ -136,6 +162,9 @@ export function App() {
         filterCounts={filterCounts}
         searchQuery={searchQuery}
         isLoading={isLoading}
+        episodes={episodes}
+        switchingEpisode={switchingEpisode}
+        onEpisodeChange={(id) => void handleEpisodeChange(id)}
         onFilterChange={setActiveFilter}
         onSearchChange={setSearchQuery}
         onReload={loadData}
@@ -195,7 +224,7 @@ export function App() {
             </h2>
             <p className="mt-1.5 text-xs text-[#8B94AB]">
               {shots.length === 0
-                ? "Add shot entries to pipeline/manifest.json and click Sync."
+                ? "Add shot entries to this episode's manifest.json and click Sync."
                 : "Try clearing the search query or switching back to All shots."}
             </p>
             {(activeFilter !== "all" || searchQuery.trim()) && (
